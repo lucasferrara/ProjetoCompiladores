@@ -124,7 +124,9 @@ Para gerar a imagem da AST (requer Graphviz):
 dot -Tpng ast.dot -o ast.png
 ```
 
-Quando há erros, as mensagens vão para a saída de erro, a Tabela de Símbolos ainda é impressa e a AST e o código intermediário não são gerados. O código de saída do processo é `1`.
+Quando há erros sintáticos ou semânticos, as mensagens vão para a saída de erro, a Tabela de Símbolos ainda é impressa e a AST e o código intermediário não são gerados. O código de saída do processo é `1`.
+
+**Limitação conhecida:** um erro léxico isolado (por exemplo, um `@` no meio de uma expressão) é reportado, mas não interrompe a compilação: o caractere é ignorado, a AST e o código intermediário são gerados e o código de saída é `0`.
 
 ## Limpeza
 
