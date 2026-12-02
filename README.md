@@ -13,15 +13,19 @@ Compilador para a linguagem C-Minus. O trabalho cobre a análise léxica, a aná
 
 ### Instalação no Windows
 
-Você pode usar MinGW ou WSL:
+Você pode usar MSYS2 ou WSL. O Makefile usa comandos de shell Unix (`test`, `rm`), então rode o `make` dentro de um desses ambientes, não no PowerShell.
 
-**MinGW:**
-```bash
-# Instale o MinGW e adicione ao PATH
-# Baixe em: https://sourceforge.net/projects/mingw/
+**MSYS2 (recomendado):**
+```powershell
+winget install MSYS2.MSYS2
 ```
 
-**WSL (recomendado):**
+Depois, no terminal "MSYS2 UCRT64":
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc flex bison make
+```
+
+**WSL:**
 ```bash
 sudo apt-get update
 sudo apt-get install gcc flex bison make
@@ -104,7 +108,23 @@ make test-stdin
 ./cminus test_errors.cm
 ```
 
-Este comando mostrará os erros semânticos detectados.
+Este comando mostrará os erros léxicos e semânticos detectados.
+
+## Saídas do compilador
+
+Para um programa sem erros, o compilador imprime na saída padrão:
+
+1. a Tabela de Símbolos;
+2. o aviso de geração do arquivo `ast.dot` (AST em formato Graphviz), gravado na pasta onde o comando foi executado;
+3. o código intermediário.
+
+Para gerar a imagem da AST (requer Graphviz):
+
+```bash
+dot -Tpng ast.dot -o ast.png
+```
+
+Quando há erros, as mensagens vão para a saída de erro, a Tabela de Símbolos ainda é impressa e a AST e o código intermediário não são gerados. O código de saída do processo é `1`.
 
 ## Limpeza
 
@@ -151,7 +171,7 @@ A frente de análise é a base do compilador. Quando um programa passa sem erros
 - Escopo de variáveis (global e local)
 
 ### Geração de AST
-- Árvore Sintática Abstrata simplificada
+- Árvore Sintática Abstrata simplificada, exportada em `ast.dot` (Graphviz)
 - Remoção de nós intermediários redundantes
 
 ### Geração de código intermediário
@@ -167,77 +187,69 @@ A frente de análise é a base do compilador. Quando um programa passa sem erros
 
 ### Programa Correto
 
+Arquivo `test.cm`:
+
 ```c
-/* Cálculo do MDC */
 int gcd(int u, int v) {
-    if (v == 0) return u;
-    else return gcd(v, u - u / v * v);
+    if (v == 0)
+        return u;
+    else
+        return gcd(v, u - (u/v) * v);
 }
 
-int main(void) {
-    int x;
-    int y;
-    x = 48;
-    y = 18;
-    return gcd(x, y);
+void main(void) {
+    int x; int y;
+    x = input();
+    y = input();
+    output(gcd(x, y));
 }
 ```
 
-Saída:
+Saída de `./cminus test.cm` (até a AST; o código intermediário vem em seguida):
 ```
-Análise sintática concluída com sucesso!
-Análise semântica: Nenhum erro encontrado.
+Analise sintatica concluida com sucesso!
+Analise semantica: Nenhum erro encontrado.
+
+--------------------------------------------------------------------------------------
+|                      TABELA DE SIMBOLOS DO COMPILADOR C-MINUS                      |
+--------------------------------------------------------------------------------------
+
+NOME                 | TIPO       | CATEGORIA | ESCOPO     | TAMANHO  | PARAMS | LINHA
+----------------------------------------------------------------------------
+main                 | void       | FUNC     | 0          | -        | 0      | 8
+gcd                  | int        | FUNC     | 0          | -        | 2      | 1
+output               | void       | FUNC     | 0          | -        | 0      | 0
+input                | int        | FUNC     | 0          | -        | 0      | 0
+v                    | int        | VAR      | 1          | -        | -      | 1
+u                    | int        | VAR      | 1          | -        | -      | 1
+y                    | int        | VAR      | 2          | -        | -      | 9
+x                    | int        | VAR      | 2          | -        | -      | 9
+
 
 ================================================================================
-                      ÁRVORE SINTÁTICA ABSTRATA (AST)
+                      ARVORE SINTATICA ABSTRATA (AST)
 ================================================================================
-Function: gcd
-  Var: u
-  Var: v
-  IF
-    =
-      v
-      0
-    RETURN
-      u
-    RETURN
-      gcd()
-        -
-          u
-          *
-            /
-              u
-              v
-            v
-Function: main
-  Var: x
-  Var: y
-  =
-    x
-    48
-  =
-    y
-    18
-  RETURN
-    gcd()
-      x
-      y
-================================================================================
+
+Arquivo GraphViz gerado: ast.dot
 ```
+
+Na coluna ESCOPO, `0` é o escopo global e cada função ou bloco recebe o número seguinte, na ordem em que aparece no código. As funções `input` e `output` são pré-definidas e aparecem com linha `0`.
 
 ### Programa com Erros
 
-```c
-int main(void) {
-    void x;      /* Erro: variável não pode ser void */
-    z = 10;      /* Erro: z não declarado */
-}
+Saída de `./cminus test_errors.cm` (mensagens de erro):
+```
+ERRO LEXICO:    caractere nao reconhecido: '@' - LINHA: 5
+ERRO SEMANTICO: tipos incompativeis na atribuicao - LINHA: 9
+ERRO SEMANTICO: nao e possivel atribuir a array completo - LINHA: 10
+ERRO SEMANTICO: variavel 'z' nao declarada - LINHA: 12
+ERRO SEMANTICO: tipos incompativeis na atribuicao - LINHA: 15
+ERRO SEMANTICO: condicao do IF deve ser inteira - LINHA: 18
 ```
 
-Saída:
+Erros sintáticos seguem o formato:
 ```
-Erro sintático linha 2: syntax error
-Erro semântico linha 3: variável 'z' não declarada
+ERRO SINTATICO: token inesperado <token>, esperado <token> - LINHA: X
 ```
 
 ## Ajuda
