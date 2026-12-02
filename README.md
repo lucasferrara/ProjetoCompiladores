@@ -10,14 +10,17 @@ Compilador para a linguagem C-Minus. O trabalho cobre a análise léxica, a aná
 - GCC (compilador C)
 - Flex (analisador léxico)
 - Bison (analisador sintático)
+- Make
+- Graphviz (opcional, para transformar o `ast.dot` em imagem)
 
 ### Instalação no Windows
 
-Você pode usar MSYS2 ou WSL. O Makefile usa comandos de shell Unix (`test`, `rm`), então rode o `make` dentro de um desses ambientes, não no PowerShell.
+O caminho recomendado é o MSYS2, que instala o GCC do MinGW-w64 junto com Flex, Bison e Make. O Makefile usa comandos de shell Unix (`test`, `rm`), então rode o `make` no terminal do MSYS2, não no PowerShell.
 
-**MSYS2 (recomendado):**
+**MSYS2 + MinGW-w64 (recomendado):**
 ```powershell
 winget install MSYS2.MSYS2
+winget install Graphviz.Graphviz
 ```
 
 Depois, no terminal "MSYS2 UCRT64":
