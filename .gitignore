@@ -1,0 +1,7 @@
+# Arquivos objeto
+*.o
+
+# Arquivos gerados pelo Flex e pelo Bison (recriados pelo make)
+lex.yy.c
+cminus.tab.c
+cminus.tab.h
