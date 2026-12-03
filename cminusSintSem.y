@@ -1508,7 +1508,7 @@ int main(int argc, char **argv) {
     if (argc > 1) {
         yyin = fopen(argv[1], "r");
         if (!yyin) {
-            fprintf(stderr, "Erro: nao foi possivel abrir arquivo '%s'\n", argv[1]);
+            fprintf(stderr, "ERRO: nao foi possivel abrir arquivo '%s'\n", argv[1]);
             return 1;
         }
     } else {
@@ -1519,7 +1519,7 @@ int main(int argc, char **argv) {
     ParserContext *ctx = parser_context_create();
 
     if (!ctx) {
-        fprintf(stderr, "Erro: falha ao criar o contexto do parser\n");
+        fprintf(stderr, "ERRO: falha ao criar o contexto do parser\n");
         if (yyin != stdin) fclose(yyin);
         return 1;
     }
