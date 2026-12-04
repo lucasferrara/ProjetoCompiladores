@@ -3,130 +3,61 @@
 **Projeto Final da UC de Compiladores - 2026.2**  
 **Alunos:** Daniel Kruguer, Lucas Cauã, Shogo Miyazaki.
 
-Compilador para a linguagem C-Minus (Apêndice A do livro de Kenneth C. Louden). O trabalho cobre a análise léxica, a tabela de símbolos, a análise sintática com construção da AST, a análise semântica e a geração de código intermediário de três endereços.
+Compilador para a linguagem C-Minus (Apêndice A do livro de Kenneth C. Louden): análise léxica, tabela de símbolos, análise sintática com construção da AST, análise semântica e geração de código intermediário de três endereços.
 
 ## Requisitos
 
-- GCC (compilador C)
-- Flex (analisador léxico)
-- Bison (analisador sintático)
-- Make
-- Graphviz (opcional, para transformar o `ast.dot` em imagem)
+GCC, Flex, Bison e Make. No WSL (Ubuntu):
 
-### Instalação no Windows
-
-O caminho recomendado é o MSYS2, que instala o GCC do MinGW-w64 junto com Flex, Bison e Make. O Makefile usa comandos de shell Unix (`test`, `rm`), então rode o `make` no terminal do MSYS2, não no PowerShell.
-
-**MSYS2 + MinGW-w64 (recomendado):**
-```powershell
-winget install MSYS2.MSYS2
-winget install Graphviz.Graphviz
-```
-
-Depois, no terminal "MSYS2 UCRT64":
 ```bash
-pacman -S --needed mingw-w64-ucrt-x86_64-gcc flex bison make
-```
-
-**WSL:**
-```bash
-sudo apt-get update
 sudo apt-get install gcc flex bison make
 ```
 
-### Instalação no Linux/Mac
+## Compilação e uso
 
 ```bash
-# Ubuntu/Debian
-sudo apt-get install gcc flex bison make
-
-# Fedora
-sudo dnf install gcc flex bison make
-
-# Mac
-brew install gcc flex bison make
-```
-
-## Compilação
-
-Para compilar o compilador C-Minus:
-
-```bash
-make
-```
-
-Isso irá gerar o executável `cminus` (ou `cminus.exe` no Windows) na raiz do projeto. Os arquivos intermediários (código gerado pelo Flex e pelo Bison e os `.o`) ficam em `build/`.
-
-## Uso
-
-### Analisar um arquivo
-
-```bash
-./cminus arquivo.cm
-```
-
-ou no Windows:
-
-```bash
-cminus.exe arquivo.cm
-```
-
-### Testar com entrada padrão
-
-```bash
-./cminus < arquivo.cm
-```
-
-ou interativamente:
-
-```bash
-./cminus
-# Digite o código e pressione Ctrl+D (Linux/Mac) ou Ctrl+Z (Windows)
+make                     # gera o executável ./cminus
+./cminus programa.cm     # compila um programa C-Minus
+make clean               # remove os arquivos gerados
 ```
 
 ## Testes
 
 ```bash
-make test                    # roda o exemplo tests/exemplos/gcd.cm
+make test                    # roda tests/exemplos/gcd.cm
 make testes                  # roda todos os programas de tests/exemplos/
 make testes TESTES=<dir>     # roda os programas .c ou .cm de outro diretório
 ```
 
-`make testes` chama `tests/rodar_testes.sh`, que grava em `tests/resultados/` a saída completa de cada programa (`X.txt`), a AST em Graphviz (`X.dot`, quando a AST chega a ser construída) e o `RESUMO.txt` com uma linha por teste. A pasta `tests/resultados/` é gerada e não faz parte do repositório.
+`make testes` grava em `tests/resultados/` a saída de cada programa (`X.txt`), a AST em Graphviz (`X.dot`) e um `RESUMO.txt` com uma linha por teste.
 
-Exemplos incluídos em `tests/exemplos/`:
-
-| Arquivo | O que mostra |
+| Exemplo em `tests/exemplos/` | O que mostra |
 |---------|--------------|
 | `gcd.cm` | Programa correto (MDC): Tabela de Símbolos, AST e código de três endereços |
 | `erro_lexico.cm` | Caractere inválido: a compilação é interrompida |
 | `erro_sintatico.cm` | Dois erros sintáticos: o parser se recupera e relata os dois |
-| `erros_semanticos.cm` | Vários erros semânticos (void, duplicação, não declarado, tipos, `output`, `main`) |
+| `erros_semanticos.cm` | Erros semânticos: void, duplicação, não declarado, tipos, `output` e `main` |
 
 ## Saídas do compilador
 
-Tudo é impresso na saída padrão, uma seção por fase:
+Impressas na saída padrão, uma seção por fase:
 
-1. **Análise léxica**: a sequência de tokens, com a linha de cada um.
-2. **Análise sintática**: os erros sintáticos, ou o aviso de que não houve nenhum.
-3. **Análise semântica**: os erros semânticos, ou o aviso de que não houve nenhum.
+1. **Análise léxica**: sequência de tokens com a linha de cada um.
+2. **Análise sintática**: erros sintáticos, ou aviso de que não houve nenhum.
+3. **Análise semântica**: erros semânticos, ou aviso de que não houve nenhum.
 4. **Tabela de Símbolos**: nome, tipo, categoria, escopo e linha de cada identificador.
-5. **AST** em formato textual. A mesma árvore é gravada em `ast.dot` (Graphviz), na pasta onde o comando foi executado.
+5. **AST** em formato textual (também gravada em `ast.dot`).
 6. **Código intermediário** de três endereços.
-
-Para gerar a imagem da AST (requer Graphviz):
-
-```bash
-dot -Tpng ast.dot -o ast.png
-```
 
 ### Comportamento em caso de erro
 
-| Erro | O que acontece | Código de saída |
-|------|----------------|-----------------|
-| Léxico | A compilação é interrompida no primeiro erro. | 1 |
-| Sintático | O parser tenta se recuperar e continua procurando outros erros. A Tabela de Símbolos, a AST e o código intermediário não são gerados. | 1 |
-| Semântico | Todos os erros são listados. A Tabela de Símbolos e a AST são impressas; o código intermediário não é gerado. | 1 |
+| Erro | O que acontece |
+|------|----------------|
+| Léxico | A compilação é interrompida no primeiro erro. |
+| Sintático | O parser se recupera e continua procurando outros erros; Tabela de Símbolos, AST e código intermediário não são gerados. |
+| Semântico | Todos os erros são listados; Tabela de Símbolos e AST são impressas, o código intermediário não é gerado. |
+
+Em qualquer erro o compilador termina com código de saída 1.
 
 ### Formato das mensagens
 
@@ -136,8 +67,6 @@ ERRO SINTATICO: token inesperado "token", esperado "token" - LINHA: X
 ERRO SEMANTICO: identificador "id" - LINHA: X
     motivo: <explicação do erro>
 ```
-
-No erro sintático, quando há mais de uma possibilidade, os tokens esperados são separados por `ou`. O fim de arquivo aparece como `EOF`.
 
 ### Formato do código intermediário
 
@@ -160,26 +89,20 @@ getparam a              recebimento de parâmetro
 global x                variável global
 ```
 
-Uma variável declarada em bloco interno aparece com o sufixo `_bN` (por exemplo `x_b2`, do escopo `main.bloco2`), para não se confundir com outra de mesmo nome do bloco externo.
+Uma variável declarada em bloco interno recebe o sufixo `_bN` (por exemplo `x_b2`, do escopo `main.bloco2`) para não se confundir com outra de mesmo nome do bloco externo.
 
-## Limpeza
-
-```bash
-make clean
-```
-
-## Estrutura do Projeto
+## Estrutura do projeto
 
 ```
 ProjetoCompiladores/
-├── Makefile              compilação e atalhos de teste
+├── Makefile
 ├── README.md
 ├── src/                  código-fonte do compilador
 ├── tests/
 │   ├── rodar_testes.sh   roda o compilador em todos os programas de um diretório
 │   ├── exemplos/         programas C-Minus de exemplo
-│   └── resultados/       saídas geradas por "make testes" (não versionada)
-└── build/                arquivos gerados pela compilação (não versionada)
+│   └── resultados/       saídas geradas por "make testes"
+└── build/                arquivos gerados pela compilação
 ```
 
 | Arquivo em `src/` | Módulo |
@@ -199,7 +122,7 @@ ProjetoCompiladores/
 ### Análise Léxica
 - Palavras-chave (`else`, `if`, `int`, `return`, `void`, `while`), identificadores e números
 - Operadores e delimitadores do C-Minus
-- Comentários de bloco (`/* */`, sem aninhamento) e de linha (`//`, extensão do grupo)
+- Comentários `/* */` (sem aninhamento)
 - Caractere inválido ou comentário não fechado: erro léxico
 
 ### Análise Sintática

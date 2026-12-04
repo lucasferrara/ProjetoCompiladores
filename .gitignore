@@ -9,6 +9,3 @@ ast.png
 
 # Saidas dos testes
 tests/resultados/
-
-# Pastas locais (nao versionadas)
-relatorio/

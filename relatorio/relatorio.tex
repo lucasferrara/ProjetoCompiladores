@@ -1,0 +1,361 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------------------------------------------------------------------------
+% Pacotes
+% ---------------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{mathptmx}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{titlesec}
+
+% ---------------------------------------------------------------------------
+% Estilo
+% ---------------------------------------------------------------------------
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\captionsetup{font=small, labelfont=bf, skip=6pt}
+\renewcommand{\arraystretch}{1.15}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  frame=single,
+  rulecolor=\color{gray!60},
+  backgroundcolor=\color{gray!6},
+  framesep=4pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  showstringspaces=false,
+  aboveskip=6pt,
+  belowskip=6pt,
+  captionpos=t
+}
+
+\newcommand{\arq}[1]{\texttt{#1}}
+
+% ---------------------------------------------------------------------------
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Compilador para a Linguagem C-Minus\par}
+  \vspace{4pt}
+  {\large Projeto Final -- Compiladores 2026.2\par}
+  \vspace{10pt}
+  \begin{tabular}{ll}
+    Lucas Cauã Ferrara da Silva & RA 168964 \\
+    Shogo Miyazaki              & RA 170301 \\
+    Daniel Kruger Quintanilha   & RA 170278 \\
+  \end{tabular}
+  \par\vspace{6pt}
+  {\small Instituto de Ciência e Tecnologia -- Universidade Federal de São Paulo (UNIFESP)\par}
+\end{center}
+
+\vspace{6pt}
+\noindent\rule{\textwidth}{0.4pt}
+
+\textbf{Resumo.} Este relatório descreve um compilador para a linguagem
+C-Minus (Louden, Apêndice A), escrito em C com Flex e Bison. O compilador
+realiza análise léxica, análise sintática com construção da AST, análise
+semântica com Tabela de Símbolos e geração de código intermediário de três
+endereços.
+
+\noindent\rule{\textwidth}{0.4pt}
+
+% ---------------------------------------------------------------------------
+\section{Estrutura do projeto}
+
+O código-fonte fica em \arq{src/} e os programas de exemplo em
+\arq{tests/exemplos/}. As fases são encadeadas por \arq{main.c} na ordem da
+Tabela~\ref{tab:modulos}.
+
+\begin{table}[h!]
+\centering
+\caption{Módulos do compilador}
+\label{tab:modulos}
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Fase} & \textbf{Arquivos} & \textbf{Responsabilidade} \\
+\midrule
+Scanner              & \arq{cminusLex.l}                 & Gera os \textit{tokens} com a linha de cada um \\
+Parser e AST         & \arq{cminusSint.y}, \arq{ast.c}   & Reconhece a gramática e constrói a AST \\
+Tabela de Símbolos   & \arq{symtab.c}                    & Pilha de escopos com listas encadeadas \\
+Analisador semântico & \arq{semantic.c}                  & Percorre a AST e verifica declarações e tipos \\
+Código intermediário & \arq{code\_generator.c}           & Lineariza a AST em código de três endereços \\
+Mensagens de erro    & \arq{erros.c}                     & Formata e conta os erros de cada fase \\
+Programa principal   & \arq{main.c}                      & Encadeia as fases e imprime as saídas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Implementação}
+
+\subsection{Scanner}
+Reconhece palavras-chave (\arq{else}, \arq{if}, \arq{int}, \arq{return},
+\arq{void}, \arq{while}), identificadores, números, operadores, delimitadores
+e comentários \arq{/* */}. Um caractere inválido ou um comentário não fechado
+interrompe a compilação.
+
+\subsection{Tabela de Símbolos}
+Cada escopo é um nó de uma pilha e guarda uma lista encadeada de símbolos com
+nome, tipo (\arq{int}, \arq{void} ou \arq{int[]}), categoria, escopo e linha.
+Funções guardam também os tipos dos parâmetros. Cada função e cada bloco
+interno abrem um escopo próprio (\arq{main}, \arq{main.bloco1}, \dots), e
+\arq{input} e \arq{output} são pré-definidas no escopo global.
+
+\subsection{Parser e AST}
+Implementa as 29 regras da gramática do Louden; precedência e associatividade
+decorrem da própria gramática. Na recuperação de erros, o parser descarta
+\textit{tokens} até o próximo \arq{;} (comando) ou \arq{\}} (declaração) e
+trata o \arq{;} ausente após uma declaração, continuando a análise. A AST é
+impressa em texto e gravada em \arq{ast.dot} (Graphviz).
+
+\subsection{Analisador semântico}
+Percorre a AST, preenche a Tabela de Símbolos e verifica: identificadores não
+declarados; declarações duplicadas no mesmo escopo; variáveis \arq{void};
+tipos em expressões, atribuições, índices e condições; número e tipo dos
+argumentos; tipo do \arq{return}; e se \arq{main} existe, é a última
+declaração e tem a forma \arq{void main(void)}.
+
+\subsection{Código intermediário}
+Gera código de três endereços sem otimização, com temporários
+(\arq{t1}, \arq{t2}, \dots) e rótulos (\arq{L1}, \arq{L2}, \dots). As
+instruções estão na Tabela~\ref{tab:tac}.
+
+\begin{table}[h!]
+\centering
+\caption{Instruções do código intermediário}
+\label{tab:tac}
+\small
+\begin{tabular}{l l}
+\toprule
+\textbf{Instrução} & \textbf{Significado} \\
+\midrule
+\arq{t1 = a + b}           & Operação aritmética ou relacional \\
+\arq{x = t1}               & Cópia \\
+\arq{t2 = v[i]} / \arq{v[i] = t2} & Leitura / escrita em array \\
+\arq{if\_false t1 goto L1} & Desvio condicional \\
+\arq{goto L1} / \arq{L1:}  & Desvio incondicional / rótulo \\
+\arq{param x}              & Passagem de argumento \\
+\arq{t3 = call f, n}       & Chamada com $n$ argumentos \\
+\arq{t4 = input} / \arq{output t4} & Entrada / saída \\
+\arq{return x}             & Retorno \\
+\arq{func f} \dots{} \arq{endfunc} & Início e fim de função \\
+\arq{getparam a}           & Recebimento de parâmetro \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Mensagens de erro}
+
+\begin{table}[h!]
+\centering
+\caption{Erros e comportamento do compilador}
+\label{tab:erros}
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Fase} & \textbf{Formato e comportamento} \\
+\midrule
+Léxica &
+\arq{ERRO LEXICO: "lexema" - LINHA: X} \newline
+Interrompe a compilação no primeiro erro. \\
+\addlinespace
+Sintática &
+\arq{ERRO SINTATICO: token inesperado "token", esperado "token" - LINHA: X} \newline
+O parser se recupera e relata os demais erros; a análise semântica não é executada. \\
+\addlinespace
+Semântica &
+\arq{ERRO SEMANTICO: identificador "id" - LINHA: X}, seguido do motivo \newline
+Todos os erros são listados; Tabela de Símbolos e AST são impressas, mas o código intermediário não é gerado. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section{Compilação e execução}
+
+Requer GCC, Flex, Bison e Make. Na raiz do projeto:
+
+\begin{lstlisting}
+make                    # gera o executavel ./cminus
+./cminus programa.cm    # compila um programa C-Minus
+make testes             # roda os programas de tests/exemplos/
+\end{lstlisting}
+
+A saída contém, nesta ordem: lista de \textit{tokens}, resultado das análises
+sintática e semântica, Tabela de Símbolos, AST e código intermediário.
+
+% ---------------------------------------------------------------------------
+\section{Exemplos de uso}
+
+A Tabela~\ref{tab:exemplos} lista os programas de exemplo do projeto.
+
+\begin{table}[h!]
+\centering
+\caption{Programas de exemplo em \arq{tests/exemplos/}}
+\label{tab:exemplos}
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Arquivo} & \textbf{Resultado} \\
+\midrule
+\arq{gcd.cm}              & Compila sem erros e gera todas as saídas \\
+\arq{erro\_lexico.cm}     & Caractere \arq{\#} inválido: compilação interrompida \\
+\arq{erro\_sintatico.cm}  & Dois erros sintáticos, ambos relatados graças à recuperação \\
+\arq{erros\_semanticos.cm} & Sete erros semânticos (\arq{void}, duplicação, não declarado, tipos, \arq{output} e \arq{main}) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Programa correto}
+
+\begin{lstlisting}[title={\arq{gcd.cm}}]
+int gcd(int u, int v) {
+    if (v == 0) return u;
+    else return gcd(v, u - (u/v) * v);
+}
+void main(void) {
+    int x; int y;
+    x = input(); y = input();
+    output(gcd(x, y));
+}
+\end{lstlisting}
+
+\begin{table}[h!]
+\centering
+\caption{Tabela de Símbolos gerada para \arq{gcd.cm}}
+\label{tab:simbolos}
+\small
+\begin{tabular}{l l l l c l}
+\toprule
+\textbf{Nome} & \textbf{Tipo} & \textbf{Categoria} & \textbf{Escopo} & \textbf{Linha} & \textbf{Detalhes} \\
+\midrule
+\arq{input}  & int  & função    & global & --  & 0 parâmetros, pré-definida \\
+\arq{output} & void & função    & global & --  & 1 parâmetro, pré-definida \\
+\arq{gcd}    & int  & função    & global & 1   & 2 parâmetros \\
+\arq{main}   & void & função    & global & 8   & 0 parâmetros \\
+\arq{u}      & int  & parâmetro & gcd    & 1   & -- \\
+\arq{v}      & int  & parâmetro & gcd    & 1   & -- \\
+\arq{x}      & int  & variável  & main   & 9   & -- \\
+\arq{y}      & int  & variável  & main   & 9   & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[title={AST (função \arq{main})}]
+Funcao: void main
+  Bloco
+    Var: int x
+    Var: int y
+    Atribuicao: =
+      Id: x
+      Chamada: input()
+    Atribuicao: =
+      Id: y
+      Chamada: input()
+    Chamada: output()
+      Chamada: gcd()
+        Id: x
+        Id: y
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[title={Código de três endereços}]
+func gcd
+    getparam u
+    getparam v
+    t1 = v == 0
+    if_false t1 goto L1
+    return u
+    goto L2
+L1:
+    t2 = u / v
+    t3 = t2 * v
+    t4 = u - t3
+    param v
+    param t4
+    t5 = call gcd, 2
+    return t5
+L2:
+endfunc
+
+func main
+    t6 = input
+    x = t6
+    t7 = input
+    y = t7
+    param x
+    param y
+    t8 = call gcd, 2
+    output t8
+endfunc
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Programas com erro}
+
+\begin{lstlisting}[title={Saída dos exemplos com erro (trechos)}]
+ERRO LEXICO: "#" - LINHA: 4
+
+ERRO SINTATICO: token inesperado "x", esperado ";" ou "[" - LINHA: 4
+ERRO SINTATICO: token inesperado "output", esperado ")" - LINHA: 5
+
+ERRO SEMANTICO: identificador "z" - LINHA: 11
+    motivo: identificador nao declarado
+ERRO SEMANTICO: identificador "main" - LINHA: 3
+    motivo: main deve ser declarada como void main(void)
+\end{lstlisting}
+
+% ---------------------------------------------------------------------------
+\section{Divisão do trabalho}
+
+\begin{table}[h!]
+\centering
+\caption{Participação de cada membro}
+\label{tab:participacao}
+\small
+\begin{tabular}{l l l}
+\toprule
+\textbf{Membro} & \textbf{Tarefas} & \textbf{Arquivos} \\
+\midrule
+Lucas Cauã Ferrara da Silva & Scanner              & \arq{cminusLex.l} \\
+                            & Parser e AST         & \arq{cminusSint.y}, \arq{ast.c} \\
+\midrule
+Shogo Miyazaki              & Tabela de Símbolos   & \arq{symtab.c} \\
+                            & Analisador semântico & \arq{semantic.c} \\
+                            & Mensagens de erro    & \arq{erros.c} \\
+\midrule
+Daniel Kruger Quintanilha   & Código intermediário & \arq{code\_generator.c} \\
+                            & Programa principal   & \arq{main.c} \\
+                            & Compilação e exemplos & \arq{Makefile}, \arq{tests/} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------
+\section*{Referências}
+
+LOUDEN, Kenneth C. \textit{Compiler Construction: Principles and Practice}.
+Boston: PWS Publishing Company, 1997.
+
+\end{document}
