@@ -101,7 +101,9 @@ Programas incluídos:
 
 - `test.cm` - programa correto (cálculo do MDC)
 - `test_errors.cm` - programa com erro léxico
-- `testes/professor/` - os 17 programas de teste fornecidos (`lex*`, `par*`, `sem*`, `tac*`)
+- `resultados/` - saídas geradas para os 17 programas de teste fornecidos pelo professor (`lex*`, `par*`, `sem*`, `tac*`)
+
+Os programas do professor não fazem parte do repositório. Para rodar `make testes`, copie-os para `testes/professor/` (a pasta é ignorada pelo git).
 
 ## Saídas do compilador
 
