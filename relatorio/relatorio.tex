@@ -15,6 +15,7 @@
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
 
 % ---------------------------------------------------------------------------
 % Estilo
@@ -63,6 +64,7 @@
   \end{tabular}
   \par\vspace{6pt}
   {\small Instituto de Ciência e Tecnologia -- Universidade Federal de São Paulo (UNIFESP)\par}
+  \vspace{4pt}
 \end{center}
 
 \vspace{6pt}
@@ -119,12 +121,13 @@ Funções guardam também os tipos dos parâmetros. Cada função e cada bloco
 interno abrem um escopo próprio (\arq{main}, \arq{main.bloco1}, \dots), e
 \arq{input} e \arq{output} são pré-definidas no escopo global.
 
-\subsection{Parser e AST}
+\subsection{Parser}
 Implementa as 29 regras da gramática do Louden; precedência e associatividade
 decorrem da própria gramática. Na recuperação de erros, o parser descarta
 \textit{tokens} até o próximo \arq{;} (comando) ou \arq{\}} (declaração) e
-trata o \arq{;} ausente após uma declaração, continuando a análise. A AST é
-impressa em formato textual.
+trata o \arq{;} ausente após uma declaração, continuando a análise. Ao
+reconhecer cada regra, o parser constrói um pedaço da AST
+(Seção~\ref{sec:ast}).
 
 \subsection{Analisador semântico}
 Percorre a AST, preenche a Tabela de Símbolos e verifica: identificadores não
@@ -163,6 +166,167 @@ instruções estão na Tabela~\ref{tab:tac}.
 \end{table}
 
 % ---------------------------------------------------------------------------
+\section{Árvore Sintática Abstrata (AST)}
+\label{sec:ast}
+
+A AST representa o programa como uma árvore que guarda apenas o que importa
+para as fases seguintes. Pontuação (\arq{;}, \arq{,}, chaves), parênteses e
+as regras intermediárias da gramática (\textit{simple-expression},
+\textit{additive-expression}, \textit{term}, \textit{factor}), que existem só
+para definir a precedência, não viram nós. A AST é a estrutura central do
+compilador: depois do parser, nenhuma fase volta a ler o texto-fonte.
+
+\subsection{Estrutura do nó}
+
+Todo nó é uma \arq{struct TreeNode} (\arq{ast.h}) com os campos da
+Tabela~\ref{tab:no}.
+
+\begin{table}[h!]
+\centering
+\caption{Campos de um nó da AST}
+\label{tab:no}
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Campo} & \textbf{Função} \\
+\midrule
+\arq{nodekind}, \arq{kind} & Classe do nó (declaração, comando ou expressão) e subtipo (\arq{DECL\_FUNC}, \arq{STMT\_IF}, \arq{EXP\_OP}, \dots) \\
+\arq{child[3]}             & Até três filhos: as partes que compõem o nó \\
+\arq{sibling}              & Próximo elemento de uma lista (irmão) \\
+\arq{name}, \arq{val}, \arq{op} & Nome do identificador, valor da constante (ou tamanho do array) e operador \\
+\arq{lineno}               & Linha no código-fonte, usada nas mensagens de erro \\
+\arq{type}                 & Tipo declarado ou calculado pelo analisador semântico \\
+\arq{bloco}                & Bloco interno em que a variável usada foi declarada (preenchido pelo semântico) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\newpage
+
+\subsection{Filhos e irmãos}
+
+Os nós se ligam de duas formas:
+\begin{itemize}
+  \item \textbf{filho} (\arq{child}) significa ``é parte de'': os operandos de
+  uma operação, a condição e o corpo de um \arq{while};
+  \item \textbf{irmão} (\arq{sibling}) significa ``vem depois de'': comandos
+  em sequência, declarações, parâmetros e argumentos.
+\end{itemize}
+Uma lista é encadeada pelos irmãos, e o pai aponta só para o primeiro
+elemento. Assim, um bloco com qualquer quantidade de comandos usa um único
+filho. O significado de cada filho depende do tipo do nó
+(Tabela~\ref{tab:filhos}).
+
+\begin{table}[h!]
+\centering
+\caption{Filhos de cada tipo de nó}
+\label{tab:filhos}
+\small
+\begin{tabular}{l l l l}
+\toprule
+\textbf{Nó} & \textbf{\arq{child[0]}} & \textbf{\arq{child[1]}} & \textbf{\arq{child[2]}} \\
+\midrule
+Função (\arq{DECL\_FUNC})       & parâmetros       & corpo (bloco) & -- \\
+Bloco (\arq{STMT\_COMPOUND})    & declarações      & comandos      & -- \\
+\arq{if} (\arq{STMT\_IF})       & condição         & então         & senão \\
+\arq{while} (\arq{STMT\_WHILE}) & condição         & corpo         & -- \\
+\arq{return} (\arq{STMT\_RETURN}) & expressão      & --            & -- \\
+Operação (\arq{EXP\_OP})        & operando esquerdo & operando direito & -- \\
+Atribuição (\arq{EXP\_ASSIGN})  & variável         & expressão     & -- \\
+Array indexado (\arq{EXP\_INDEX}) & índice         & --            & -- \\
+Chamada (\arq{EXP\_CALL})       & argumentos       & --            & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Identificadores (\arq{EXP\_ID}), constantes (\arq{EXP\_CONST}) e
+declarações de variáveis e parâmetros não têm filhos: são as folhas da árvore.
+
+\subsection{Construção}
+
+A árvore é construída de baixo para cima. O Bison só reduz uma regra depois
+de reconhecer todas as suas partes, e então as subárvores dos filhos já
+existem. A ação da regra faz uma de três coisas:
+
+\begin{table}[h!]
+\centering
+\caption{Ações do parser na construção da AST}
+\label{tab:construcao}
+\small
+\begin{tabularx}{\textwidth}{l l X}
+\toprule
+\textbf{Ação} & \textbf{Exemplo em \arq{cminusSint.y}} & \textbf{Efeito} \\
+\midrule
+Cria um nó     & \arq{\$\$ = newOpNode(\$2, \$1, \$3, ...)} & Novo nó cujos filhos são as subárvores já construídas \\
+Repassa        & \arq{\$\$ = \$1} \quad / \quad \arq{\$\$ = \$2} & Regra intermediária ou parênteses: nenhum nó é criado \\
+Encadeia       & \arq{\$\$ = appendSibling(\$1, \$2)} & Acrescenta um item ao fim de uma lista de irmãos \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Precedência na forma da árvore}
+
+Como \textit{term} fica abaixo de \textit{additive-expression} na gramática,
+\arq{*} e \arq{/} ficam mais fundos na árvore que \arq{+} e \arq{-}. Quanto
+mais fundo o nó, mais cedo ele é calculado. Os parênteses não viram nós, mas
+seu efeito fica registrado na forma da árvore, como mostra o exemplo abaixo
+(saída real do compilador).
+
+\noindent
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[title={\arq{x = a + b * 2;}}]
+Atribuicao: =
+  Id: x
+  Op: +
+    Id: a
+    Op: *
+      Id: b
+      Const: 2
+
+t1 = b * 2
+t2 = a + t1
+x = t2
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[title={\arq{x = (a + b) * 2;}}]
+Atribuicao: =
+  Id: x
+  Op: *
+    Op: +
+      Id: a
+      Id: b
+    Const: 2
+
+t3 = a + b
+t4 = t3 * 2
+x = t4
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Uso pelas demais fases}
+
+\begin{table}[h!]
+\centering
+\caption{Como cada fase percorre a AST}
+\label{tab:percurso}
+\small
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Fase} & \textbf{Percurso e efeito} \\
+\midrule
+Impressão (\arq{printTree}) & Visita o nó e depois os filhos. Cada nível recua dois espaços, e irmãos ficam no mesmo nível. \\
+Análise semântica & Insere as declarações na Tabela de Símbolos ao encontrá-las. Nas expressões, calcula primeiro o tipo dos filhos e depois o do pai, gravando-o em \arq{type}; um filho com erro recebe \arq{TYPE\_ERROR}, o que evita mensagens repetidas em cascata. \\
+Código intermediário & Gera primeiro o código dos filhos, cujo resultado fica num temporário, e depois a instrução do pai, que usa esses temporários. \\
+Liberação (\arq{freeTree}) & Libera os filhos antes do pai. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A AST é impressa sempre que não há erro léxico nem sintático, inclusive quando
+há erros semânticos.
+
+% ---------------------------------------------------------------------------
 \section{Mensagens de erro}
 
 \begin{table}[h!]
@@ -192,9 +356,14 @@ Todos os erros são listados; Tabela de Símbolos e AST são impressas, mas o c�
 % ---------------------------------------------------------------------------
 \section{Compilação e execução}
 
-Requer GCC, Flex, Bison e Make. Na raiz do projeto:
+O código-fonte completo está em
+\url{https://github.com/lucasferrara/ProjetoCompiladores}, e o
+\arq{README.md} traz as instruções detalhadas de instalação para WSL e
+Windows. Requer GCC, Flex, Bison e Make. Na raiz do projeto:
 
 \begin{lstlisting}
+git clone https://github.com/lucasferrara/ProjetoCompiladores.git
+cd ProjetoCompiladores
 make                    # gera o executavel ./cminus
 ./cminus programa.cm    # compila um programa C-Minus
 make testes             # roda os programas de tests/exemplos/
@@ -327,6 +496,7 @@ ERRO SEMANTICO: identificador "main" - LINHA: 3
 \end{lstlisting}
 
 % ---------------------------------------------------------------------------
+\newpage
 \section{Divisão do trabalho}
 
 \begin{table}[h!]
@@ -353,9 +523,13 @@ Daniel Kruger Quintanilha   & Código intermediário & \arq{code\_generator.c} \
 \end{table}
 
 % ---------------------------------------------------------------------------
+
+
 \section*{Referências}
 
 LOUDEN, Kenneth C. \textit{Compiler Construction: Principles and Practice}.
 Boston: PWS Publishing Company, 1997.
+
+Repositório: \url{https://github.com/lucasferrara/ProjetoCompiladores}
 
 \end{document}
