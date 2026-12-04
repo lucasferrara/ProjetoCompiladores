@@ -1,0 +1,93 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+2     | VOID    | void
+2     | ID      | main
+2     | LPAREN  | (
+2     | VOID    | void
+2     | RPAREN  | )
+2     | LBRACE  | {
+4     | INT     | int
+4     | ID      | x
+4     | SEMI    | ;
+5     | INT     | int
+5     | ID      | y
+5     | SEMI    | ;
+6     | INT     | int
+6     | ID      | iff
+6     | SEMI    | ;
+7     | INT     | int
+7     | ID      | whilee
+7     | SEMI    | ;
+9     | ID      | iff
+9     | ASSIGN  | =
+9     | NUM     | 10
+9     | PLUS    | +
+9     | ID      | x
+9     | SEMI    | ;
+10    | ID      | whilee
+10    | ASSIGN  | =
+10    | ID      | iff
+10    | PLUS    | +
+10    | NUM     | 1
+10    | SEMI    | ;
+11    | RBRACE  | }
+
+==================================================================
+  2. ANALISE SINTATICA
+==================================================================
+Nenhum erro sintatico.
+
+==================================================================
+  3. ANALISE SEMANTICA
+==================================================================
+Nenhum erro semantico.
+
+==================================================================
+  TABELA DE SIMBOLOS
+==================================================================
+NOME           | TIPO   | CATEGORIA | ESCOPO             | LINHA | DETALHES
+---------------+--------+-----------+--------------------+-------+----------------
+input          | int    | funcao    | global             | -     | 0 parametro(s), pre-definida
+output         | void   | funcao    | global             | -     | 1 parametro(s), pre-definida
+main           | void   | funcao    | global             | 2     | 0 parametro(s)
+x              | int    | variavel  | main               | 4     | -
+y              | int    | variavel  | main               | 5     | -
+iff            | int    | variavel  | main               | 6     | -
+whilee         | int    | variavel  | main               | 7     | -
+
+==================================================================
+  ARVORE SINTATICA ABSTRATA (AST)
+==================================================================
+Funcao: void main  (linha 2)
+  Bloco  (linha 2)
+    Var: int x  (linha 4)
+    Var: int y  (linha 5)
+    Var: int iff  (linha 6)
+    Var: int whilee  (linha 7)
+    Atribuicao: =  (linha 9)
+      Id: iff  (linha 9)
+      Op: +  (linha 9)
+        Const: 10  (linha 9)
+        Id: x  (linha 9)
+    Atribuicao: =  (linha 10)
+      Id: whilee  (linha 10)
+      Op: +  (linha 10)
+        Id: iff  (linha 10)
+        Const: 1  (linha 10)
+
+AST em Graphviz gravada em ast.dot (dot -Tpng ast.dot -o ast.png)
+
+==================================================================
+  CODIGO INTERMEDIARIO (TRES ENDERECOS)
+==================================================================
+func main
+    t1 = 10 + x
+    iff = t1
+    t2 = iff + 1
+    whilee = t2
+endfunc
+

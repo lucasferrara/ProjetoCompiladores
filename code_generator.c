@@ -1,310 +1,270 @@
+/* code_generator.c - Codigo intermediario de tres enderecos (sem otimizacoes)
+ *
+ * Instrucoes emitidas:
+ *     t1 = a + b              operacao aritmetica ou relacional
+ *     x = t1                  copia
+ *     t2 = v[i]   v[i] = t2   leitura e escrita em array
+ *     if_false t1 goto L1     desvio condicional
+ *     goto L2                 desvio incondicional
+ *     L1:                     rotulo
+ *     param x                 passagem de argumento
+ *     t3 = call f, 2          chamada com retorno (2 = numero de argumentos)
+ *     call f, 2               chamada de funcao void
+ *     t4 = input              leitura          output t4      escrita
+ *     return x  /  return     retorno
+ *     func f ... endfunc      limites de uma funcao; getparam recebe parametro
+ */
 #include "code_generator.h"
-#include "cminus.tab.h"
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-/* Contadores globais para temporários e labels */
+#define OPERANDO_MAX 64
+#define INDENTACAO "    "
+#define NOME_INPUT "input"
+#define NOME_OUTPUT "output"
+
+/* Um operando e uma constante, uma variavel ou um temporario */
+typedef struct {
+    char texto[OPERANDO_MAX];
+} Operando;
+
 static int contadorTemporarios = 0;
 static int contadorLabels = 0;
 
-static char* gerarExpressao(TreeNode* no);
-static void gerarComando(TreeNode* no);
-static void gerarComandoExpressao(TreeNode* no);
+static Operando gerarExpressao(const TreeNode *no);
+static void gerarComando(const TreeNode *no);
 
-static char* novoTemporario(void) {
-    char* nomeTemp = (char*)malloc(10 * sizeof(char));
-    sprintf(nomeTemp, "t%d", contadorTemporarios++);
-    return nomeTemp;
+static Operando operandoVazio(void) {
+    Operando o;
+    o.texto[0] = '\0';
+    return o;
 }
 
-static char* novoLabel(void) {
-    char* nomeLabel = (char*)malloc(10 * sizeof(char));
-    sprintf(nomeLabel, "L%d", contadorLabels++);
-    return nomeLabel;
+/* Nome da variavel no codigo. Uma variavel declarada em bloco interno ganha o
+ * sufixo _bN para nao se confundir com outra de mesmo nome do bloco externo. */
+static Operando operandoVariavel(const TreeNode *no) {
+    Operando o;
+    if (no->bloco > 0) {
+        snprintf(o.texto, sizeof(o.texto), "%s_b%d", no->name, no->bloco);
+    } else {
+        snprintf(o.texto, sizeof(o.texto), "%s", no->name);
+    }
+    return o;
 }
 
-static char* gerarOffsetBytes(char* indice){
-    if (indice == NULL) 
-        return NULL;
-    
-    char* offset = novoTemporario();
-    printf("(MULT, $%s, %s, 4)\n", offset, indice);
-    
-    return offset;
+static Operando novoTemporario(void) {
+    Operando o;
+    snprintf(o.texto, sizeof(o.texto), "t%d", ++contadorTemporarios);
+    return o;
 }
 
-/* Gera código para expressões e retorna o temporário onde o resultado está armazenado */
-static char* gerarExpressao(TreeNode* no) {
-    char* temp;
-    char* esquerda;
-    char* direita;
-    char* operador;
+static int novoLabel(void) {
+    return ++contadorLabels;
+}
 
-    if (no == NULL)
-        return NULL;
+static void emitirLabel(int label) {
+    printf("L%d:\n", label);
+}
 
-    if (no->nodekind == EXPK) {
-        switch (no->kind.exp) {
-            case CONSTK:
-                temp = novoTemporario();
-                printf("(LOAD_CONST, $%s, %d, _)\n", temp, no->kind.var.attr.val);
-                return temp;
+/* ===== Expressoes ===== */
 
-            case IDK: 
-                return no->kind.var.attr.name;
+static Operando gerarConstante(const TreeNode *no) {
+    Operando o;
+    snprintf(o.texto, sizeof(o.texto), "%d", no->val);
+    return o;
+}
 
-            case OPK: 
-                esquerda = gerarExpressao(no->child[0]);
-                direita = gerarExpressao(no->child[1]);
-                temp = novoTemporario();
+/* t = v[i] */
+static Operando gerarLeituraArray(const TreeNode *no) {
+    Operando indice = gerarExpressao(no->child[0]);
+    Operando array = operandoVariavel(no);
+    Operando temp = novoTemporario();
 
-                switch (no->op) {
-                    case PLUS:    operador = "ADD"; break;
-                    case MINUS:   operador = "SUB"; break;
-                    case TIMES:   operador = "MULT"; break;
-                    case DIVIDE:  operador = "DIV"; break;
-                    case LT:      operador = "BLT"; break;
-                    case LE:      operador = "BLE"; break;
-                    case GT:      operador = "BGT"; break;
-                    case GE:      operador = "BGE"; break;
-                    case EQ:      operador = "BEQ"; break;
-                    case NE:      operador = "BNE"; break;
-                    default:      operador = "?"; break;
-                }
+    printf(INDENTACAO "%s = %s[%s]\n", temp.texto, array.texto, indice.texto);
+    return temp;
+}
 
-                printf("(%s, $%s, %s, %s)\n", operador, temp, esquerda, direita);
-                return temp;
+/* t = a op b */
+static Operando gerarOperacao(const TreeNode *no) {
+    Operando esquerda = gerarExpressao(no->child[0]);
+    Operando direita = gerarExpressao(no->child[1]);
+    Operando temp = novoTemporario();
 
-            case CALLK: 
-                {
-                    TreeNode* argumento = no->child[0];
-                    int numArgumentos = 0;
+    printf(INDENTACAO "%s = %s %s %s\n", temp.texto, esquerda.texto,
+           opSymbol(no->op), direita.texto);
+    return temp;
+}
 
-                    // Processa argumentos
-                    while (argumento != NULL) {
-                        char* tempArg = gerarExpressao(argumento);
-                        printf("(PARAM, $%s, _, _)\n", tempArg);
-                        numArgumentos++;
-                        argumento = argumento->sibling;
-                    }
+/* x = valor   ou   v[i] = valor */
+static Operando gerarAtribuicao(const TreeNode *no) {
+    const TreeNode *destino = no->child[0];
+    Operando valor = gerarExpressao(no->child[1]);
+    Operando nome = operandoVariavel(destino);
 
-                    temp = novoTemporario();
-                    printf("(CALL, $%s, %s, %d)\n", temp, no->kind.var.attr.name, numArgumentos);
-                    return temp;
-                }
+    if (destino->kind.exp == EXP_INDEX) {
+        Operando indice = gerarExpressao(destino->child[0]);
+        printf(INDENTACAO "%s[%s] = %s\n", nome.texto, indice.texto, valor.texto);
+        return valor;
+    }
+    printf(INDENTACAO "%s = %s\n", nome.texto, valor.texto);
+    return nome;
+}
 
-            case ASSIGNK: 
-                return NULL; // Será tratado em gerarComandoExpressao
+static int contarArgumentos(const TreeNode *argumento) {
+    int n = 0;
+    for (; argumento != NULL; argumento = argumento->sibling) n++;
+    return n;
+}
 
-            default:
-                return NULL;
-        }
-    } else if (no->nodekind == VARK) {
-        // Acesso a variável ou array
-        if (no->kind.var.varKind == KIND_ARRAY && no->child[0] != NULL) {
-            // Acesso a array com índice
-            char* indice = gerarExpressao(no->child[0]);
-            char* offset = gerarOffsetBytes(indice);
-            temp = novoTemporario();
-            printf("%s = %s[%s]\n", temp, no->kind.var.attr.name, offset);
-            return temp;
-        } else {
-            // Variável simples
-            return no->kind.var.attr.name;
-        }
+/* Avalia todos os argumentos e so depois emite os "param", na ordem */
+static void gerarArgumentos(const TreeNode *argumento, int quantidade) {
+    Operando *valores;
+    int i;
+
+    if (quantidade == 0) return;
+    valores = (Operando *) malloc(quantidade * sizeof(Operando));
+    if (valores == NULL) {
+        fprintf(stderr, "ERRO: falha ao alocar memoria no gerador de codigo\n");
+        exit(EXIT_FAILURE);
+    }
+    for (i = 0; i < quantidade; i++, argumento = argumento->sibling) {
+        valores[i] = gerarExpressao(argumento);
+    }
+    for (i = 0; i < quantidade; i++) {
+        printf(INDENTACAO "param %s\n", valores[i].texto);
+    }
+    free(valores);
+}
+
+static Operando gerarChamada(const TreeNode *no) {
+    int quantidade = contarArgumentos(no->child[0]);
+    Operando temp;
+
+    if (strcmp(no->name, NOME_INPUT) == 0) {            /* t = input */
+        temp = novoTemporario();
+        printf(INDENTACAO "%s = input\n", temp.texto);
+        return temp;
+    }
+    if (strcmp(no->name, NOME_OUTPUT) == 0) {           /* output x */
+        Operando valor = gerarExpressao(no->child[0]);
+        printf(INDENTACAO "output %s\n", valor.texto);
+        return operandoVazio();
     }
 
-    return NULL;
+    gerarArgumentos(no->child[0], quantidade);
+    if (no->type == TYPE_VOID) {                        /* funcao sem retorno */
+        printf(INDENTACAO "call %s, %d\n", no->name, quantidade);
+        return operandoVazio();
+    }
+    temp = novoTemporario();
+    printf(INDENTACAO "%s = call %s, %d\n", temp.texto, no->name, quantidade);
+    return temp;
 }
 
-/* Gera código para comandos (statements) */
-static void gerarComando(TreeNode* no) {
-    char* teste;
-    char* labelFalso;
-    char* labelFim;
-    char* labelInicio;
-    char* valor;
+/* Gera o codigo da expressao e devolve o operando que guarda o resultado */
+static Operando gerarExpressao(const TreeNode *no) {
+    if (no == NULL || no->nodekind != NODE_EXP) return operandoVazio();
 
-    if (no == NULL)
+    switch (no->kind.exp) {
+        case EXP_CONST:  return gerarConstante(no);
+        case EXP_ID:     return operandoVariavel(no);
+        case EXP_INDEX:  return gerarLeituraArray(no);
+        case EXP_OP:     return gerarOperacao(no);
+        case EXP_ASSIGN: return gerarAtribuicao(no);
+        case EXP_CALL:   return gerarChamada(no);
+    }
+    return operandoVazio();
+}
+
+/* ===== Comandos ===== */
+
+static void gerarLista(const TreeNode *no) {
+    for (; no != NULL; no = no->sibling) gerarComando(no);
+}
+
+static void gerarIf(const TreeNode *no) {
+    Operando teste = gerarExpressao(no->child[0]);
+    int labelFalso = novoLabel();
+
+    printf(INDENTACAO "if_false %s goto L%d\n", teste.texto, labelFalso);
+    gerarComando(no->child[1]);
+
+    if (no->child[2] != NULL) {
+        int labelFim = novoLabel();
+        printf(INDENTACAO "goto L%d\n", labelFim);
+        emitirLabel(labelFalso);
+        gerarComando(no->child[2]);
+        emitirLabel(labelFim);
+    } else {
+        emitirLabel(labelFalso);
+    }
+}
+
+static void gerarWhile(const TreeNode *no) {
+    int labelInicio = novoLabel();
+    int labelFim = novoLabel();
+    Operando teste;
+
+    emitirLabel(labelInicio);
+    teste = gerarExpressao(no->child[0]);
+    printf(INDENTACAO "if_false %s goto L%d\n", teste.texto, labelFim);
+    gerarComando(no->child[1]);
+    printf(INDENTACAO "goto L%d\n", labelInicio);
+    emitirLabel(labelFim);
+}
+
+static void gerarReturn(const TreeNode *no) {
+    if (no->child[0] != NULL) {
+        Operando valor = gerarExpressao(no->child[0]);
+        printf(INDENTACAO "return %s\n", valor.texto);
+    } else {
+        printf(INDENTACAO "return\n");
+    }
+}
+
+static void gerarComando(const TreeNode *no) {
+    if (no == NULL) return;
+    if (no->nodekind == NODE_EXP) {
+        gerarExpressao(no);
         return;
+    }
+    if (no->nodekind != NODE_STMT) return;
 
-    if (no->nodekind == STMTK) {
-        switch (no->kind.stmt) {
-            case IFK: // if ou if-else
-                teste = gerarExpressao(no->child[0]);
-                labelFalso = novoLabel();
-                labelFim = novoLabel();
-
-                printf("(IF_FALSE, %s, %s, _)\n", teste, labelFalso);
-                gerarComando(no->child[1]);
-
-                if (no->child[2] != NULL) {
-                    // Tem else
-                    printf("(GOTO, %s, _, _)\n", labelFim);
-                    printf("(LABEL, %s, _, _)\n", labelFalso);
-                    gerarComando(no->child[2]);
-                    printf("(LABEL, %s, _, _)\n", labelFim);
-                } else {
-                    // Sem else
-                    printf("(LABEL, %s, _, _)\n", labelFalso);
-                }
-                break;
-
-            case WHILEK: // Loop while
-                labelInicio = novoLabel();
-                labelFim = novoLabel();
-
-                printf("(LABEL, %s, _, _)\n", labelInicio);
-                teste = gerarExpressao(no->child[0]);
-                printf("(IF_FALSE, %s, %s, _)\n", teste, labelFim);
-                gerarComando(no->child[1]);
-                printf("(GOTO, %s, _, _)\n", labelInicio);
-                printf("(LABEL, %s, _, _)\n", labelFim);
-                break;
-
-            case RETURNK: // Return
-                if (no->child[0] != NULL) {
-                    valor = gerarExpressao(no->child[0]);
-                    printf("(RETURN, $%s, _, _)\n", valor);
-                } else {
-                    printf("(RETURN, _, _, _)\n");
-                }
-                break;
-
-            case COMPK: // Bloco composto { ... }
-                if (no->child[0] != NULL) {
-                    TreeNode* declaracao = no->child[0];
-                    while (declaracao != NULL) {
-                        gerarComando(declaracao);
-                        declaracao = declaracao->sibling;
-                    }
-                }
-
-                if (no->child[1] != NULL) {
-                    TreeNode* comando = no->child[1];
-                    while (comando != NULL) {
-                        if (comando->nodekind == STMTK) {
-                            gerarComando(comando);
-                        } else if (comando->nodekind == EXPK) {
-                            gerarComandoExpressao(comando);
-                        }
-                        comando = comando->sibling;
-                    }
-                }
-                break;
-            
-            // INTEGERK e VOIDK possuem a mesma lógica de declaração
-            case INTEGERK:
-            case VOIDK:
-                // Declarações de variáveis ou funções
-                if (no->child[0] != NULL && no->child[0]->nodekind == VARK) {
-                    TreeNode* noIdentificador = no->child[0];
-
-                    if (noIdentificador->kind.var.varKind == KIND_FUNC) {
-                        // Declaração de função
-                        char* tipofunc = (no->kind.stmt == INTEGERK) ? "int" : "void";
-                        printf("(FUNC, %s, %s, _)\n", tipofunc, noIdentificador->kind.var.attr.name);
-
-                        // Processa parâmetros (child[0] do nó de função)
-                        if (noIdentificador->child[0] != NULL) {
-                            TreeNode* parametro = noIdentificador->child[0];
-                            while (parametro != NULL) {
-                                if (parametro->nodekind == STMTK && parametro->child[0] != NULL) {
-                                    printf("(PARAM, %s, _, _)\n", parametro->child[0]->kind.var.attr.name);
-                                }
-                                parametro = parametro->sibling;
-                            }
-                        }
-
-                        // Processa corpo da função (child[1] do nó de função)
-                        if (noIdentificador->child[1] != NULL) {
-                            gerarComando(noIdentificador->child[1]);
-                        }
-
-                        printf("(END_FUNC, _, _, _)\n");
-                    } else if (noIdentificador->kind.var.varKind == KIND_ARRAY &&
-                               noIdentificador->kind.var.acesso == DECLK) {
-                        // Declaração de array
-                        if (noIdentificador->child[0] != NULL) {
-                            printf("array %s[%d]\n", noIdentificador->kind.var.attr.name,
-                                   noIdentificador->child[0]->kind.var.attr.val);
-                        }
-                    }
-                    // Variáveis simples não geram código na declaração
-                }
-                break;
-
-            default:
-                break;
-        }
-    } else if (no->nodekind == EXPK) {
-        gerarComandoExpressao(no);
+    switch (no->kind.stmt) {
+        case STMT_COMPOUND: gerarLista(no->child[1]); break;  /* declaracoes locais nao geram codigo */
+        case STMT_IF:       gerarIf(no);              break;
+        case STMT_WHILE:    gerarWhile(no);           break;
+        case STMT_RETURN:   gerarReturn(no);          break;
     }
 }
 
-/* Gera código para expressões usadas como comandos (ex: atribuição, chamada de função) */
-static void gerarComandoExpressao(TreeNode* no) {
-    char* valor;
+/* ===== Declaracoes globais ===== */
 
-    if (no == NULL)
-        return;
+static void gerarFuncao(const TreeNode *funcao) {
+    const TreeNode *parametro;
 
-    if (no->nodekind == EXPK) {
-        switch (no->kind.exp) {
-            case ASSIGNK: 
-                if (no->child[0] != NULL && no->child[1] != NULL) {
-                    valor = gerarExpressao(no->child[1]);
-
-                    if (no->child[0]->nodekind == VARK) {
-                        if (no->child[0]->kind.var.varKind == KIND_ARRAY &&
-                            no->child[0]->child[0] != NULL) {
-                            char* indice = gerarExpressao(no->child[0]->child[0]);
-                            printf("%s[%s] = %s\n", no->child[0]->kind.var.attr.name,
-                                   indice, valor);
-                        } else {
-                            printf("(LOAD_VAR, %s, %s, _)\n", no->child[0]->kind.var.attr.name, valor);
-                        }
-                    }
-                }
-                break;
-
-            case CALLK: // Chamada de função (como statement)
-                {
-                    TreeNode* argumento = no->child[0];
-                    int numArgumentos = 0;
-
-                    while (argumento != NULL) {
-                        char* tempArg = gerarExpressao(argumento);
-                        printf("(PARAM, %s, _, _)\n", tempArg);
-                        numArgumentos++;
-                        argumento = argumento->sibling;
-                    }
-
-                    printf("(CALL, %s, %d, _)\n", no->kind.var.attr.name, numArgumentos);
-                }
-                break;
-
-            default:
-                break;
-        }
+    printf("func %s\n", funcao->name);
+    for (parametro = funcao->child[0]; parametro != NULL; parametro = parametro->sibling) {
+        printf(INDENTACAO "getparam %s\n", parametro->name);
     }
+    gerarComando(funcao->child[1]);
+    printf("endfunc\n\n");
 }
 
-/* Percorre a árvore sintática gerando código */
-static void percorrerArvore(TreeNode* no) {
-    while (no != NULL) {
-        if (no->nodekind == STMTK) {
-            gerarComando(no);
-        } else if (no->nodekind == EXPK) {
-            gerarComandoExpressao(no);
-        }
-        no = no->sibling;
-    }
-}
+void codeGen(const TreeNode *arvoreSintatica) {
+    const TreeNode *no;
 
-void codeGen(TreeNode* arvoreSintatica) {
-    printf("\n*** CODIGO INTERMEDIARIO QUADRUPLAS ***\n\n");
-    percorrerArvore(arvoreSintatica);
-    printf("\n******************************************\n\n");
+    contadorTemporarios = 0;
+    contadorLabels = 0;
+
+    for (no = arvoreSintatica; no != NULL; no = no->sibling) {
+        if (no->nodekind != NODE_DECL) continue;
+        switch (no->kind.decl) {
+            case DECL_FUNC:  gerarFuncao(no);                               break;
+            case DECL_ARRAY: printf("global %s[%d]\n", no->name, no->val);  break;
+            case DECL_VAR:   printf("global %s\n", no->name);               break;
+            default:                                                        break;
+        }
+    }
 }

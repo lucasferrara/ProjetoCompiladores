@@ -1,0 +1,19 @@
+TESTE      | SAIDA | RESULTADO
+-----------+-------+------------------------------------------------
+lex1       | 0     | compilado sem erros
+lex2       | 1     | ERRO LEXICO: "@" - LINHA: 4
+lex3       | 1     | ERRO LEXICO: "ã" - LINHA: 4
+lex4       | 0     | compilado sem erros
+par1       | 1     | ERRO SINTATICO: token inesperado "x", esperado ";" ou "[" - LINHA: 3
+par2       | 1     | ERRO SINTATICO: token inesperado "x", esperado "(" - LINHA: 3
+par3       | 1     | ERRO SINTATICO: token inesperado "EOF", esperado "}" - LINHA: 5
+par4       | 1     | ERRO SINTATICO: token inesperado ";", esperado "ID" ou "NUM" ou "(" - LINHA: 3
+par5       | 0     | compilado sem erros
+sem1       | 0     | compilado sem erros
+sem2       | 1     | ERRO SEMANTICO: identificador "y" - LINHA: 10
+sem3       | 1     | ERRO SEMANTICO: identificador "x" - LINHA: 4
+sem4       | 0     | compilado sem erros
+sem5       | 1     | ERRO SEMANTICO: identificador "y" - LINHA: 4
+sem6       | 1     | ERRO SEMANTICO: identificador "x" - LINHA: 4
+tac1       | 0     | compilado sem erros
+tac2       | 0     | compilado sem erros
