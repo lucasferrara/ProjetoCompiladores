@@ -3,7 +3,7 @@
 **Projeto Final da UC de Compiladores - 2026.2**  
 **Alunos:** Daniel Kruguer, Lucas Cauã, Shogo Miyazaki.
 
-Compilador para a linguagem C-Minus. O trabalho cobre a análise léxica, a análise sintática, a análise semântica e a montagem da árvore sintática.
+Compilador para a linguagem C-Minus (Apêndice A do livro de Kenneth C. Louden). O trabalho cobre a análise léxica, a tabela de símbolos, a análise sintática com construção da AST, a análise semântica e a geração de código intermediário de três endereços.
 
 ## Requisitos
 
@@ -86,40 +86,33 @@ ou interativamente:
 
 ## Testes
 
-### Teste com arquivo de exemplo
-
 ```bash
-make test
+make test       # roda o exemplo test.cm
+make testes     # roda todos os programas de testes/professor
 ```
 
-Este comando testa o compilador com o arquivo `test.cm`.
-
-### Teste interativo
+`make testes` chama `rodar_testes.sh`, que grava em `resultados/` a saída completa de cada programa (`X.txt`), a AST em Graphviz (`X.dot`, quando a AST chega a ser construída) e o `RESUMO.txt` com uma linha por teste. Para outro diretório:
 
 ```bash
-make test-stdin
+sh rodar_testes.sh <dir_dos_testes> <dir_dos_resultados>
 ```
 
-## Arquivos de Teste Incluídos
+Programas incluídos:
 
-- `test.cm` - Programa correto (cálculo do MDC)
-- `test_errors.cm` - Programa com erros semânticos para teste
-
-### Testar com arquivo de erros
-
-```bash
-./cminus test_errors.cm
-```
-
-Este comando mostrará os erros léxicos e semânticos detectados.
+- `test.cm` - programa correto (cálculo do MDC)
+- `test_errors.cm` - programa com erro léxico
+- `testes/professor/` - os 17 programas de teste fornecidos (`lex*`, `par*`, `sem*`, `tac*`)
 
 ## Saídas do compilador
 
-Para um programa sem erros, o compilador imprime na saída padrão:
+Tudo é impresso na saída padrão, uma seção por fase:
 
-1. a Tabela de Símbolos;
-2. o aviso de geração do arquivo `ast.dot` (AST em formato Graphviz), gravado na pasta onde o comando foi executado;
-3. o código intermediário.
+1. **Análise léxica**: a sequência de tokens, com a linha de cada um.
+2. **Análise sintática**: os erros sintáticos, ou o aviso de que não houve nenhum.
+3. **Análise semântica**: os erros semânticos, ou o aviso de que não houve nenhum.
+4. **Tabela de Símbolos**: nome, tipo, categoria, escopo e linha de cada identificador.
+5. **AST** em formato textual. A mesma árvore é gravada em `ast.dot` (Graphviz), na pasta onde o comando foi executado.
+6. **Código intermediário** de três endereços.
 
 Para gerar a imagem da AST (requer Graphviz):
 
@@ -127,13 +120,49 @@ Para gerar a imagem da AST (requer Graphviz):
 dot -Tpng ast.dot -o ast.png
 ```
 
-Quando há erros sintáticos ou semânticos, as mensagens vão para a saída de erro, a Tabela de Símbolos ainda é impressa e a AST e o código intermediário não são gerados. O código de saída do processo é `1`.
+### Comportamento em caso de erro
 
-**Limitação conhecida:** um erro léxico isolado (por exemplo, um `@` no meio de uma expressão) é reportado, mas não interrompe a compilação: o caractere é ignorado, a AST e o código intermediário são gerados e o código de saída é `0`.
+| Erro | O que acontece | Código de saída |
+|------|----------------|-----------------|
+| Léxico | A compilação é interrompida no primeiro erro. | 1 |
+| Sintático | O parser tenta se recuperar e continua procurando outros erros. A Tabela de Símbolos, a AST e o código intermediário não são gerados. | 1 |
+| Semântico | Todos os erros são listados. A Tabela de Símbolos e a AST são impressas; o código intermediário não é gerado. | 1 |
+
+### Formato das mensagens
+
+```
+ERRO LEXICO: "lexema" - LINHA: X
+ERRO SINTATICO: token inesperado "token", esperado "token" - LINHA: X
+ERRO SEMANTICO: identificador "id" - LINHA: X
+    motivo: <explicação do erro>
+```
+
+No erro sintático, quando há mais de uma possibilidade, os tokens esperados são separados por `ou`. O fim de arquivo aparece como `EOF`.
+
+### Formato do código intermediário
+
+```
+t1 = a + b              operação aritmética ou relacional
+x = t1                  cópia
+t2 = v[i]               leitura de array
+v[i] = t2               escrita em array
+if_false t1 goto L1     desvio condicional
+goto L2                 desvio incondicional
+L1:                     rótulo
+param x                 passagem de argumento
+t3 = call f, 2          chamada com retorno (2 = número de argumentos)
+call f, 2               chamada de função void
+t4 = input              leitura
+output t4               escrita
+return x                retorno (ou apenas "return")
+func f ... endfunc      início e fim de uma função
+getparam a              recebimento de parâmetro
+global x                variável global
+```
+
+Uma variável declarada em bloco interno aparece com o sufixo `_bN` (por exemplo `x_b2`, do escopo `main.bloco2`), para não se confundir com outra de mesmo nome do bloco externo.
 
 ## Limpeza
-
-Para remover os arquivos gerados:
 
 ```bash
 make clean
@@ -141,126 +170,38 @@ make clean
 
 ## Estrutura do Projeto
 
-- `cminusLex.l` - Especificação do analisador léxico (Flex)
-- `cminusSintSem.y` - Especificação do analisador sintático/semântico (Bison)
-- `parser_context.h` - Contexto do parser
-- `parser_context.c` - Implementação do contexto
-- `code_generator.h` - Interface do gerador de código intermediário
-- `code_generator.c` - Emissão de quádruplas
-- `Makefile` - Script de compilação
-- `test.cm` - Arquivo de teste correto
-- `test_errors.cm` - Arquivo de teste com erros
+| Arquivo | Módulo |
+|---------|--------|
+| `cminusLex.l` | Scanner (Flex): tokens, comentários e erros léxicos |
+| `cminusSint.y` | Parser (Bison): gramática do C-Minus, construção da AST e recuperação de erros |
+| `ast.h`, `ast.c` | Nós da AST e impressão em texto e em Graphviz |
+| `symtab.h`, `symtab.c` | Tabela de Símbolos: pilha de escopos com listas encadeadas |
+| `semantic.h`, `semantic.c` | Analisador semântico: percorre a AST e preenche a Tabela de Símbolos |
+| `code_generator.h`, `code_generator.c` | Gerador do código de três endereços |
+| `erros.h`, `erros.c` | Formato e contagem das mensagens de erro |
+| `scanner.h` | Interface entre scanner, parser e programa principal |
+| `main.c` | Programa principal: encadeia as fases |
+| `Makefile`, `rodar_testes.sh` | Compilação e execução dos testes |
 
-## O que já entra no fluxo
-
-A frente de análise é a base do compilador. Quando um programa passa sem erros, o fluxo também emite código intermediário em quádruplas. A tradução desse código para código objeto e as otimizações ainda estão pela frente.
+## O que o compilador verifica
 
 ### Análise Léxica
-- Reconhecimento de palavras-chave (if, else, while, return, int, void)
-- Identificadores e números
-- Operadores relacionais, aritméticos e de atribuição
-- Comentários de linha (`//`) e bloco (`/* */`)
+- Palavras-chave (`else`, `if`, `int`, `return`, `void`, `while`), identificadores e números
+- Operadores e delimitadores do C-Minus
+- Comentários de bloco (`/* */`, sem aninhamento) e de linha (`//`, extensão do grupo)
+- Caractere inválido ou comentário não fechado: erro léxico
 
 ### Análise Sintática
-- Declarações de variáveis e funções
-- Expressões aritméticas e relacionais
-- Estruturas de controle (if, if-else, while)
-- Arrays e chamadas de função
+- Gramática do Apêndice A do Louden (as 29 regras estão numeradas em `cminusSint.y`)
+- Precedência e associatividade vêm da própria gramática: `*` e `/` acima de `+` e `-`, todos associativos à esquerda
+- Recuperação de erros: `;` ausente depois de uma declaração, comando inválido (descarta até o próximo `;`) e declaração inválida (descarta até o próximo `}`)
 
 ### Análise Semântica
-- Verificação de declaração de variáveis
-- Verificação de tipos
-- Detecção de redeclaração
-- Verificação de uso correto de arrays
-- Verificação de tipos em expressões e atribuições
-- Escopo de variáveis (global e local)
-
-### Geração de AST
-- Árvore Sintática Abstrata simplificada, exportada em `ast.dot` (Graphviz)
-- Remoção de nós intermediários redundantes
-
-### Geração de código intermediário
-- Emissão de quádruplas a partir da AST
-- Temporários e rótulos para expressões, comandos e chamadas
-
-### A seguir
-- Tradução das quádruplas para código objeto
-- Otimização do código intermediário
-- Ampliar o conjunto de programas de teste 
-
-## Exemplos de Uso
-
-### Programa Correto
-
-Arquivo `test.cm`:
-
-```c
-int gcd(int u, int v) {
-    if (v == 0)
-        return u;
-    else
-        return gcd(v, u - (u/v) * v);
-}
-
-void main(void) {
-    int x; int y;
-    x = input();
-    y = input();
-    output(gcd(x, y));
-}
-```
-
-Saída de `./cminus test.cm` (até a AST; o código intermediário vem em seguida):
-```
-Analise sintatica concluida com sucesso!
-Analise semantica: Nenhum erro encontrado.
-
---------------------------------------------------------------------------------------
-|                      TABELA DE SIMBOLOS DO COMPILADOR C-MINUS                      |
---------------------------------------------------------------------------------------
-
-NOME                 | TIPO       | CATEGORIA | ESCOPO     | TAMANHO  | PARAMS | LINHA
-----------------------------------------------------------------------------
-main                 | void       | FUNC     | 0          | -        | 0      | 8
-gcd                  | int        | FUNC     | 0          | -        | 2      | 1
-output               | void       | FUNC     | 0          | -        | 0      | 0
-input                | int        | FUNC     | 0          | -        | 0      | 0
-v                    | int        | VAR      | 1          | -        | -      | 1
-u                    | int        | VAR      | 1          | -        | -      | 1
-y                    | int        | VAR      | 2          | -        | -      | 9
-x                    | int        | VAR      | 2          | -        | -      | 9
-
-
-================================================================================
-                      ARVORE SINTATICA ABSTRATA (AST)
-================================================================================
-
-Arquivo GraphViz gerado: ast.dot
-```
-
-Na coluna ESCOPO, `0` é o escopo global e cada função ou bloco recebe o número seguinte, na ordem em que aparece no código. As funções `input` e `output` são pré-definidas e aparecem com linha `0`.
-
-### Programa com Erros
-
-Saída de `./cminus test_errors.cm` (mensagens de erro):
-```
-ERRO LEXICO:    caractere nao reconhecido: '@' - LINHA: 5
-ERRO SEMANTICO: tipos incompativeis na atribuicao - LINHA: 9
-ERRO SEMANTICO: nao e possivel atribuir a array completo - LINHA: 10
-ERRO SEMANTICO: variavel 'z' nao declarada - LINHA: 12
-ERRO SEMANTICO: tipos incompativeis na atribuicao - LINHA: 15
-ERRO SEMANTICO: condicao do IF deve ser inteira - LINHA: 18
-```
-
-Erros sintáticos seguem o formato:
-```
-ERRO SINTATICO: token inesperado <token>, esperado <token> - LINHA: X
-```
-
-## Ajuda
-
-Para ver as opções do Makefile:
-
-```bash
-make help
-```
+- Identificador não declarado e declaração duplicada no mesmo escopo
+- Cada função e cada bloco `{ }` interno têm escopo próprio (`main`, `main.bloco1`, ...); um bloco interno pode redeclarar um nome do bloco externo
+- Variável ou parâmetro do tipo `void`
+- Tipos em expressões, atribuições, índices de array e condições de `if`/`while`
+- Chamadas: função declarada, quantidade e tipo dos argumentos
+- `return` compatível com o tipo da função
+- `main`: precisa existir, ser a última declaração e ter a forma `void main(void)`
+- `input()` (sem argumentos, retorna `int`) e `output(int)` (retorna `void`) são pré-definidas e aparecem na Tabela de Símbolos sem linha
