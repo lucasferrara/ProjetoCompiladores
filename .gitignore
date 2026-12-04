@@ -8,3 +8,6 @@ cminus.tab.h
 
 # Programas de teste do professor (nao versionados; copie para ca para rodar make testes)
 testes/professor/
+
+# Relatorio do grupo (nao versionado)
+relatorio/
