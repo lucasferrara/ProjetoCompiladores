@@ -1,12 +1,11 @@
-#ifndef CGEN_H
-#define CGEN_H
+/* code_generator.h - Gerador de codigo intermediario de tres enderecos */
+#ifndef CODE_GENERATOR_H
+#define CODE_GENERATOR_H
 
-#include "parser_context.h"
+#include "ast.h"
 
-/* Forward declaration */
-typedef struct treeNode TreeNode;
+/* Lineariza a AST (ja anotada pelo analisador semantico) e imprime o
+ * codigo de tres enderecos na saida padrao, sem otimizacoes. */
+void codeGen(const TreeNode *arvoreSintatica);
 
-/* Função principal de geração de código intermediário */
-void codeGen(TreeNode* syntaxTree);
-
-#endif
+#endif /* CODE_GENERATOR_H */
