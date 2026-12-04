@@ -1,23 +1,24 @@
 #!/bin/sh
-# rodar_testes.sh - Roda o compilador em todos os programas de um diretorio
-# e grava apenas os resultados.
+# rodar_testes.sh - Roda o compilador em todos os programas de um diretorio.
 #
-# Uso: sh rodar_testes.sh [dir_dos_testes] [dir_dos_resultados]
+# Uso (a partir da raiz do projeto):
+#   sh tests/rodar_testes.sh [dir_dos_testes] [dir_dos_resultados]
 #
-# Para cada programa X.c (ou X.cm) sao gravados:
-#   <resultados>/X.txt   saida completa do compilador
+# Para cada programa X.c ou X.cm sao gravados:
+#   <resultados>/X.txt   saida completa (tabela de simbolos, AST, codigo de 3 enderecos)
 #   <resultados>/X.dot   AST em Graphviz (quando a AST chega a ser construida)
 # e, ao final, <resultados>/RESUMO.txt com uma linha por teste.
 
-TESTES_DIR=${1:-testes}
-RESULTADOS_DIR=${2:-resultados}
-COMPILADOR=./cminus
+TESTES_DIR=${1:-tests/exemplos}
+RESULTADOS_DIR=${2:-tests/resultados}
 ARQUIVO_DOT=ast.dot
 
-if [ -x ./cminus.exe ]; then
+# No Linux/WSL usa ./cminus; no Windows (MinGW) usa cminus.exe
+if [ -x ./cminus ]; then
+    COMPILADOR=./cminus
+elif [ -x ./cminus.exe ]; then
     COMPILADOR=./cminus.exe
-fi
-if [ ! -x "$COMPILADOR" ]; then
+else
     echo "ERRO: compilador nao encontrado; rode 'make' antes." >&2
     exit 1
 fi
@@ -28,8 +29,8 @@ fi
 
 mkdir -p "$RESULTADOS_DIR" || exit 1
 RESUMO="$RESULTADOS_DIR/RESUMO.txt"
-printf '%-10s | %-5s | %s\n' "TESTE" "SAIDA" "RESULTADO" > "$RESUMO"
-printf '%s\n' "-----------+-------+------------------------------------------------" >> "$RESUMO"
+printf '%-16s | %-5s | %s\n' "TESTE" "SAIDA" "RESULTADO" > "$RESUMO"
+printf '%s\n' "-----------------+-------+------------------------------------------------" >> "$RESUMO"
 
 total=0
 for fonte in "$TESTES_DIR"/*.c "$TESTES_DIR"/*.cm; do
@@ -46,11 +47,11 @@ for fonte in "$TESTES_DIR"/*.c "$TESTES_DIR"/*.cm; do
     fi
 
     # primeira mensagem de erro, ou "compilado sem erros"
-    resultado=$(grep -m 1 '^ERRO ' "$saida")
+    resultado=$(grep -m 1 '^ERRO' "$saida")
     if [ -z "$resultado" ]; then
         resultado="compilado sem erros"
     fi
-    printf '%-10s | %-5s | %s\n' "$nome" "$codigo" "$resultado" >> "$RESUMO"
+    printf '%-16s | %-5s | %s\n' "$nome" "$codigo" "$resultado" >> "$RESUMO"
     total=$((total + 1))
 done
 

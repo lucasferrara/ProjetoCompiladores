@@ -1,0 +1,7 @@
+/* Erros sintaticos: o parser se recupera e continua ate o fim */
+void main(void) {
+    int x       /* falta ';' */
+    x = 10;
+    if (x > 5 output(x);    /* falta ')' */
+    while (x > 0) x = x - 1;
+}

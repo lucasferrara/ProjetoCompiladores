@@ -55,7 +55,7 @@ Para compilar o compilador C-Minus:
 make
 ```
 
-Isso irá gerar o executável `cminus` (ou `cminus.exe` no Windows).
+Isso irá gerar o executável `cminus` (ou `cminus.exe` no Windows) na raiz do projeto. Os arquivos intermediários (código gerado pelo Flex e pelo Bison e os `.o`) ficam em `build/`.
 
 ## Uso
 
@@ -87,22 +87,21 @@ ou interativamente:
 ## Testes
 
 ```bash
-make test       # roda o exemplo test.cm
-make testes     # roda todos os programas da pasta testes/
+make test                    # roda o exemplo tests/exemplos/gcd.cm
+make testes                  # roda todos os programas de tests/exemplos/
+make testes TESTES=<dir>     # roda os programas .c ou .cm de outro diretório
 ```
 
-`make testes` chama `rodar_testes.sh`, que grava em `resultados/` a saída completa de cada programa (`X.txt`), a AST em Graphviz (`X.dot`, quando a AST chega a ser construída) e o `RESUMO.txt` com uma linha por teste. Para outro diretório:
+`make testes` chama `tests/rodar_testes.sh`, que grava em `tests/resultados/` a saída completa de cada programa (`X.txt`), a AST em Graphviz (`X.dot`, quando a AST chega a ser construída) e o `RESUMO.txt` com uma linha por teste. A pasta `tests/resultados/` é gerada e não faz parte do repositório.
 
-```bash
-sh rodar_testes.sh <dir_dos_testes> <dir_dos_resultados>
-```
+Exemplos incluídos em `tests/exemplos/`:
 
-Programas incluídos:
-
-- `test.cm` - programa correto (cálculo do MDC)
-- `test_errors.cm` - programa com erro léxico
-
-As pastas `testes/` e `resultados/` são locais e não fazem parte do repositório: coloque em `testes/` os programas `.c` ou `.cm` que quiser compilar em lote.
+| Arquivo | O que mostra |
+|---------|--------------|
+| `gcd.cm` | Programa correto (MDC): Tabela de Símbolos, AST e código de três endereços |
+| `erro_lexico.cm` | Caractere inválido: a compilação é interrompida |
+| `erro_sintatico.cm` | Dois erros sintáticos: o parser se recupera e relata os dois |
+| `erros_semanticos.cm` | Vários erros semânticos (void, duplicação, não declarado, tipos, `output`, `main`) |
 
 ## Saídas do compilador
 
@@ -171,7 +170,19 @@ make clean
 
 ## Estrutura do Projeto
 
-| Arquivo | Módulo |
+```
+ProjetoCompiladores/
+├── Makefile              compilação e atalhos de teste
+├── README.md
+├── src/                  código-fonte do compilador
+├── tests/
+│   ├── rodar_testes.sh   roda o compilador em todos os programas de um diretório
+│   ├── exemplos/         programas C-Minus de exemplo
+│   └── resultados/       saídas geradas por "make testes" (não versionada)
+└── build/                arquivos gerados pela compilação (não versionada)
+```
+
+| Arquivo em `src/` | Módulo |
 |---------|--------|
 | `cminusLex.l` | Scanner (Flex): tokens, comentários e erros léxicos |
 | `cminusSint.y` | Parser (Bison): gramática do C-Minus, construção da AST e recuperação de erros |
@@ -182,7 +193,6 @@ make clean
 | `erros.h`, `erros.c` | Formato e contagem das mensagens de erro |
 | `scanner.h` | Interface entre scanner, parser e programa principal |
 | `main.c` | Programa principal: encadeia as fases |
-| `Makefile`, `rodar_testes.sh` | Compilação e execução dos testes |
 
 ## O que o compilador verifica
 
@@ -193,7 +203,7 @@ make clean
 - Caractere inválido ou comentário não fechado: erro léxico
 
 ### Análise Sintática
-- Gramática do Apêndice A do Louden (as 29 regras estão numeradas em `cminusSint.y`)
+- Gramática do Apêndice A do Louden (as 29 regras estão numeradas em `src/cminusSint.y`)
 - Precedência e associatividade vêm da própria gramática: `*` e `/` acima de `+` e `-`, todos associativos à esquerda
 - Recuperação de erros: `;` ausente depois de uma declaração, comando inválido (descarta até o próximo `;`) e declaração inválida (descarta até o próximo `}`)
 

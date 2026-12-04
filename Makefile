@@ -1,54 +1,58 @@
 # Makefile do compilador C-Minus
 #
-#   make            compila o compilador (gera ./cminus ou cminus.exe)
-#   make test       roda o exemplo test.cm
-#   make testes     roda os programas da pasta testes/ e grava em resultados/
-#   make clean      remove os arquivos gerados
+#   make                       compila o compilador (gera ./cminus)
+#   make test                  roda o exemplo tests/exemplos/gcd.cm
+#   make testes                roda todos os programas de tests/exemplos/
+#   make testes TESTES=<dir>   roda os programas de outro diretorio
+#   make clean                 remove os arquivos gerados
 #
 # No Windows com WinFlexBison:  make LEX=win_flex YACC=win_bison
 
 CC = gcc
-CFLAGS = -Wall -Wno-unused-function -g
+CFLAGS = -Wall -Wno-unused-function -g -Isrc -I$(BUILD)
 LEX = flex
 YACC = bison
 
+SRC = src
+BUILD = build
 TARGET = cminus
-TESTES_DIR = testes
-RESULTADOS_DIR = resultados
+TESTES = tests/exemplos
+RESULTADOS = tests/resultados
 
-LEX_SRC = cminusLex.l
-YACC_SRC = cminusSint.y
-LEX_GEN = lex.yy.c
-YACC_GEN_C = cminus.tab.c
-YACC_GEN_H = cminus.tab.h
-
-HEADERS = ast.h erros.h scanner.h symtab.h semantic.h code_generator.h
-OBJS = main.o ast.o erros.o symtab.o semantic.o code_generator.o lex.yy.o cminus.tab.o
+HEADERS = $(wildcard $(SRC)/*.h)
+OBJS = $(addprefix $(BUILD)/, main.o ast.o erros.o symtab.o semantic.o \
+                              code_generator.o lex.yy.o cminus.tab.o)
 
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) -o $(TARGET) $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)
+
+$(BUILD):
+	mkdir -p $(BUILD)
 
 # Analisador sintatico (gera tambem o cabecalho com os tokens)
-$(YACC_GEN_C) $(YACC_GEN_H): $(YACC_SRC)
-	$(YACC) -d -o $(YACC_GEN_C) $(YACC_SRC)
+$(BUILD)/cminus.tab.c $(BUILD)/cminus.tab.h: $(SRC)/cminusSint.y | $(BUILD)
+	$(YACC) -d -o $(BUILD)/cminus.tab.c $<
 
 # Analisador lexico
-$(LEX_GEN): $(LEX_SRC) $(YACC_GEN_H)
-	$(LEX) $(LEX_SRC)
+$(BUILD)/lex.yy.c: $(SRC)/cminusLex.l $(BUILD)/cminus.tab.h
+	$(LEX) -o $@ $<
 
-%.o: %.c $(HEADERS) $(YACC_GEN_H)
+$(BUILD)/%.o: $(SRC)/%.c $(HEADERS) $(BUILD)/cminus.tab.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/%.o: $(BUILD)/%.c $(HEADERS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 test: $(TARGET)
-	./$(TARGET) test.cm
+	./$(TARGET) tests/exemplos/gcd.cm
 
 testes: $(TARGET)
-	sh rodar_testes.sh $(TESTES_DIR) $(RESULTADOS_DIR)
+	sh tests/rodar_testes.sh $(TESTES) $(RESULTADOS)
 
 clean:
-	rm -f $(OBJS) $(LEX_GEN) $(YACC_GEN_C) $(YACC_GEN_H) $(TARGET) $(TARGET).exe
+	rm -rf $(BUILD) $(TARGET) $(TARGET).exe ast.dot
 
 rebuild: clean all
 

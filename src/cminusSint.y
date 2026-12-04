@@ -23,7 +23,7 @@
 }
 
 %expect 1           /* conflito classico do "else" pendente (resolvido com shift) */
-%error-verbose
+%define parse.error verbose
 %locations
 
 %union {
