@@ -88,7 +88,7 @@ ou interativamente:
 
 ```bash
 make test       # roda o exemplo test.cm
-make testes     # roda todos os programas de testes/professor
+make testes     # roda todos os programas da pasta testes/
 ```
 
 `make testes` chama `rodar_testes.sh`, que grava em `resultados/` a saída completa de cada programa (`X.txt`), a AST em Graphviz (`X.dot`, quando a AST chega a ser construída) e o `RESUMO.txt` com uma linha por teste. Para outro diretório:
@@ -101,9 +101,8 @@ Programas incluídos:
 
 - `test.cm` - programa correto (cálculo do MDC)
 - `test_errors.cm` - programa com erro léxico
-- `resultados/` - saídas geradas para os 17 programas de teste fornecidos pelo professor (`lex*`, `par*`, `sem*`, `tac*`)
 
-Os programas do professor não fazem parte do repositório. Para rodar `make testes`, copie-os para `testes/professor/` (a pasta é ignorada pelo git).
+As pastas `testes/` e `resultados/` são locais e não fazem parte do repositório: coloque em `testes/` os programas `.c` ou `.cm` que quiser compilar em lote.
 
 ## Saídas do compilador
 

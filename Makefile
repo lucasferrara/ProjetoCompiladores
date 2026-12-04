@@ -2,7 +2,7 @@
 #
 #   make            compila o compilador (gera ./cminus ou cminus.exe)
 #   make test       roda o exemplo test.cm
-#   make testes     roda os programas de testes/professor e grava em resultados/
+#   make testes     roda os programas da pasta testes/ e grava em resultados/
 #   make clean      remove os arquivos gerados
 #
 # No Windows com WinFlexBison:  make LEX=win_flex YACC=win_bison
@@ -13,7 +13,7 @@ LEX = flex
 YACC = bison
 
 TARGET = cminus
-TESTES_DIR = testes/professor
+TESTES_DIR = testes
 RESULTADOS_DIR = resultados
 
 LEX_SRC = cminusLex.l

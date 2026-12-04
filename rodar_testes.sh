@@ -9,7 +9,7 @@
 #   <resultados>/X.dot   AST em Graphviz (quando a AST chega a ser construida)
 # e, ao final, <resultados>/RESUMO.txt com uma linha por teste.
 
-TESTES_DIR=${1:-testes/professor}
+TESTES_DIR=${1:-testes}
 RESULTADOS_DIR=${2:-resultados}
 COMPILADOR=./cminus
 ARQUIVO_DOT=ast.dot
