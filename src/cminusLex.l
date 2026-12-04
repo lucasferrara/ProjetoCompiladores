@@ -60,8 +60,6 @@
     return registrar(ERRO_LEXICO);
 }
 
-"//".*             ; /* comentario de linha (extensao do grupo) */
-
 "else"             { return registrar(ELSE); }
 "if"               { return registrar(IF); }
 "int"              { return registrar(INT); }
