@@ -1,0 +1,171 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+2     | VOID    | void
+2     | ID      | main
+2     | LPAREN  | (
+2     | VOID    | void
+2     | RPAREN  | )
+2     | LBRACE  | {
+3     | INT     | int
+3     | ID      | a
+3     | SEMI    | ;
+4     | INT     | int
+4     | ID      | b
+4     | SEMI    | ;
+5     | INT     | int
+5     | ID      | c
+5     | SEMI    | ;
+6     | INT     | int
+6     | ID      | d
+6     | SEMI    | ;
+7     | INT     | int
+7     | ID      | e
+7     | SEMI    | ;
+8     | INT     | int
+8     | ID      | f
+8     | SEMI    | ;
+9     | INT     | int
+9     | ID      | r
+9     | SEMI    | ;
+11    | ID      | a
+11    | ASSIGN  | =
+11    | NUM     | 1
+11    | SEMI    | ;
+12    | ID      | b
+12    | ASSIGN  | =
+12    | NUM     | 2
+12    | SEMI    | ;
+13    | ID      | c
+13    | ASSIGN  | =
+13    | NUM     | 3
+13    | SEMI    | ;
+14    | ID      | d
+14    | ASSIGN  | =
+14    | NUM     | 4
+14    | SEMI    | ;
+15    | ID      | e
+15    | ASSIGN  | =
+15    | NUM     | 5
+15    | SEMI    | ;
+16    | ID      | f
+16    | ASSIGN  | =
+16    | NUM     | 6
+16    | SEMI    | ;
+19    | ID      | r
+19    | ASSIGN  | =
+19    | LPAREN  | (
+19    | ID      | a
+19    | PLUS    | +
+19    | ID      | b
+19    | TIMES   | *
+19    | ID      | c
+19    | RPAREN  | )
+19    | MINUS   | -
+19    | LPAREN  | (
+19    | ID      | d
+19    | DIVIDE  | /
+19    | ID      | e
+19    | PLUS    | +
+19    | ID      | f
+19    | RPAREN  | )
+19    | SEMI    | ;
+21    | RETURN  | return
+21    | SEMI    | ;
+22    | RBRACE  | }
+
+==================================================================
+  2. ANALISE SINTATICA
+==================================================================
+Nenhum erro sintatico.
+
+==================================================================
+  3. ANALISE SEMANTICA
+==================================================================
+Nenhum erro semantico.
+
+==================================================================
+  TABELA DE SIMBOLOS
+==================================================================
+NOME           | TIPO   | CATEGORIA | ESCOPO             | LINHA | DETALHES
+---------------+--------+-----------+--------------------+-------+----------------
+input          | int    | funcao    | global             | -     | 0 parametro(s), pre-definida
+output         | void   | funcao    | global             | -     | 1 parametro(s), pre-definida
+main           | void   | funcao    | global             | 2     | 0 parametro(s)
+a              | int    | variavel  | main               | 3     | -
+b              | int    | variavel  | main               | 4     | -
+c              | int    | variavel  | main               | 5     | -
+d              | int    | variavel  | main               | 6     | -
+e              | int    | variavel  | main               | 7     | -
+f              | int    | variavel  | main               | 8     | -
+r              | int    | variavel  | main               | 9     | -
+
+==================================================================
+  ARVORE SINTATICA ABSTRATA (AST)
+==================================================================
+Funcao: void main  (linha 2)
+  Bloco  (linha 2)
+    Var: int a  (linha 3)
+    Var: int b  (linha 4)
+    Var: int c  (linha 5)
+    Var: int d  (linha 6)
+    Var: int e  (linha 7)
+    Var: int f  (linha 8)
+    Var: int r  (linha 9)
+    Atribuicao: =  (linha 11)
+      Id: a  (linha 11)
+      Const: 1  (linha 11)
+    Atribuicao: =  (linha 12)
+      Id: b  (linha 12)
+      Const: 2  (linha 12)
+    Atribuicao: =  (linha 13)
+      Id: c  (linha 13)
+      Const: 3  (linha 13)
+    Atribuicao: =  (linha 14)
+      Id: d  (linha 14)
+      Const: 4  (linha 14)
+    Atribuicao: =  (linha 15)
+      Id: e  (linha 15)
+      Const: 5  (linha 15)
+    Atribuicao: =  (linha 16)
+      Id: f  (linha 16)
+      Const: 6  (linha 16)
+    Atribuicao: =  (linha 19)
+      Id: r  (linha 19)
+      Op: -  (linha 19)
+        Op: +  (linha 19)
+          Id: a  (linha 19)
+          Op: *  (linha 19)
+            Id: b  (linha 19)
+            Id: c  (linha 19)
+        Op: +  (linha 19)
+          Op: /  (linha 19)
+            Id: d  (linha 19)
+            Id: e  (linha 19)
+          Id: f  (linha 19)
+    Return  (linha 21)
+
+AST em Graphviz gravada em ast.dot (dot -Tpng ast.dot -o ast.png)
+
+==================================================================
+  CODIGO INTERMEDIARIO (TRES ENDERECOS)
+==================================================================
+func main
+    a = 1
+    b = 2
+    c = 3
+    d = 4
+    e = 5
+    f = 6
+    t1 = b * c
+    t2 = a + t1
+    t3 = d / e
+    t4 = t3 + f
+    t5 = t2 - t4
+    r = t5
+    return
+endfunc
+

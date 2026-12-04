@@ -1,0 +1,32 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+1     | VOID    | void
+1     | ID      | main
+1     | LPAREN  | (
+1     | VOID    | void
+1     | RPAREN  | )
+1     | LBRACE  | {
+2     | INT     | int
+2     | ID      | x
+2     | SEMI    | ;
+3     | IF      | if
+3     | ID      | x
+3     | LT      | <
+3     | NUM     | 10
+3     | RPAREN  | )
+3     | RETURN  | return
+3     | SEMI    | ;
+4     | RETURN  | return
+4     | SEMI    | ;
+5     | RBRACE  | }
+
+==================================================================
+  2. ANALISE SINTATICA
+==================================================================
+ERRO SINTATICO: token inesperado "x", esperado "(" - LINHA: 3
+
+Compilacao interrompida: 1 erro(s) sintatico(s).

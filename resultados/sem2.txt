@@ -1,0 +1,98 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+1     | VOID    | void
+1     | ID      | main
+1     | LPAREN  | (
+1     | VOID    | void
+1     | RPAREN  | )
+1     | LBRACE  | {
+2     | INT     | int
+2     | ID      | x
+2     | SEMI    | ;
+3     | ID      | x
+3     | ASSIGN  | =
+3     | NUM     | 5
+3     | SEMI    | ;
+5     | IF      | if
+5     | LPAREN  | (
+5     | ID      | x
+5     | GT      | >
+5     | NUM     | 4
+5     | RPAREN  | )
+5     | LBRACE  | {
+6     | INT     | int
+6     | ID      | y
+6     | SEMI    | ;
+7     | ID      | y
+7     | ASSIGN  | =
+7     | ID      | x
+7     | PLUS    | +
+7     | NUM     | 1
+7     | SEMI    | ;
+8     | RBRACE  | }
+10    | ID      | x
+10    | ASSIGN  | =
+10    | ID      | y
+10    | PLUS    | +
+10    | NUM     | 2
+10    | SEMI    | ;
+11    | RETURN  | return
+11    | SEMI    | ;
+12    | RBRACE  | }
+
+==================================================================
+  2. ANALISE SINTATICA
+==================================================================
+Nenhum erro sintatico.
+
+==================================================================
+  3. ANALISE SEMANTICA
+==================================================================
+ERRO SEMANTICO: identificador "y" - LINHA: 10
+    motivo: identificador nao declarado
+
+==================================================================
+  TABELA DE SIMBOLOS
+==================================================================
+NOME           | TIPO   | CATEGORIA | ESCOPO             | LINHA | DETALHES
+---------------+--------+-----------+--------------------+-------+----------------
+input          | int    | funcao    | global             | -     | 0 parametro(s), pre-definida
+output         | void   | funcao    | global             | -     | 1 parametro(s), pre-definida
+main           | void   | funcao    | global             | 1     | 0 parametro(s)
+x              | int    | variavel  | main               | 2     | -
+y              | int    | variavel  | main.bloco1        | 6     | -
+
+==================================================================
+  ARVORE SINTATICA ABSTRATA (AST)
+==================================================================
+Funcao: void main  (linha 1)
+  Bloco  (linha 1)
+    Var: int x  (linha 2)
+    Atribuicao: =  (linha 3)
+      Id: x  (linha 3)
+      Const: 5  (linha 3)
+    If  (linha 5)
+      Op: >  (linha 5)
+        Id: x  (linha 5)
+        Const: 4  (linha 5)
+      Bloco  (linha 5)
+        Var: int y  (linha 6)
+        Atribuicao: =  (linha 7)
+          Id: y  (linha 7)
+          Op: +  (linha 7)
+            Id: x  (linha 7)
+            Const: 1  (linha 7)
+    Atribuicao: =  (linha 10)
+      Id: x  (linha 10)
+      Op: +  (linha 10)
+        Id: y  (linha 10)
+        Const: 2  (linha 10)
+    Return  (linha 11)
+
+AST em Graphviz gravada em ast.dot (dot -Tpng ast.dot -o ast.png)
+
+Compilacao interrompida: 1 erro(s) semantico(s).

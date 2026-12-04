@@ -1,0 +1,229 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+4     | INT     | int
+4     | ID      | foo
+4     | LPAREN  | (
+4     | INT     | int
+4     | ID      | a
+4     | COMMA   | ,
+4     | INT     | int
+4     | ID      | b
+4     | RPAREN  | )
+4     | LBRACE  | {
+5     | INT     | int
+5     | ID      | s
+5     | SEMI    | ;
+6     | ID      | s
+6     | ASSIGN  | =
+6     | ID      | a
+6     | PLUS    | +
+6     | ID      | b
+6     | SEMI    | ;
+7     | RETURN  | return
+7     | ID      | s
+7     | SEMI    | ;
+8     | RBRACE  | }
+12    | VOID    | void
+12    | ID      | main
+12    | LPAREN  | (
+12    | VOID    | void
+12    | RPAREN  | )
+12    | LBRACE  | {
+13    | INT     | int
+13    | ID      | x
+13    | SEMI    | ;
+14    | INT     | int
+14    | ID      | y
+14    | SEMI    | ;
+15    | ID      | x
+15    | ASSIGN  | =
+15    | NUM     | 10
+15    | SEMI    | ;
+16    | ID      | y
+16    | ASSIGN  | =
+16    | NUM     | 0
+16    | SEMI    | ;
+18    | IF      | if
+18    | LPAREN  | (
+18    | ID      | x
+18    | LT      | <
+18    | NUM     | 5
+18    | RPAREN  | )
+18    | LBRACE  | {
+19    | ID      | y
+19    | ASSIGN  | =
+19    | ID      | y
+19    | PLUS    | +
+19    | NUM     | 1
+19    | SEMI    | ;
+20    | RBRACE  | }
+20    | ELSE    | else
+20    | LBRACE  | {
+21    | ID      | y
+21    | ASSIGN  | =
+21    | ID      | y
+21    | PLUS    | +
+21    | NUM     | 2
+21    | SEMI    | ;
+22    | RBRACE  | }
+24    | WHILE   | while
+24    | LPAREN  | (
+24    | ID      | x
+24    | GT      | >
+24    | NUM     | 0
+24    | RPAREN  | )
+24    | LBRACE  | {
+25    | ID      | y
+25    | ASSIGN  | =
+25    | ID      | y
+25    | PLUS    | +
+25    | ID      | x
+25    | SEMI    | ;
+26    | ID      | x
+26    | ASSIGN  | =
+26    | ID      | x
+26    | MINUS   | -
+26    | NUM     | 1
+26    | SEMI    | ;
+27    | RBRACE  | }
+30    | ID      | foo
+30    | LPAREN  | (
+30    | ID      | x
+30    | COMMA   | ,
+30    | ID      | y
+30    | RPAREN  | )
+30    | SEMI    | ;
+32    | RETURN  | return
+32    | SEMI    | ;
+33    | RBRACE  | }
+
+==================================================================
+  2. ANALISE SINTATICA
+==================================================================
+Nenhum erro sintatico.
+
+==================================================================
+  3. ANALISE SEMANTICA
+==================================================================
+Nenhum erro semantico.
+
+==================================================================
+  TABELA DE SIMBOLOS
+==================================================================
+NOME           | TIPO   | CATEGORIA | ESCOPO             | LINHA | DETALHES
+---------------+--------+-----------+--------------------+-------+----------------
+input          | int    | funcao    | global             | -     | 0 parametro(s), pre-definida
+output         | void   | funcao    | global             | -     | 1 parametro(s), pre-definida
+foo            | int    | funcao    | global             | 4     | 2 parametro(s)
+main           | void   | funcao    | global             | 12    | 0 parametro(s)
+a              | int    | parametro | foo                | 4     | -
+b              | int    | parametro | foo                | 4     | -
+s              | int    | variavel  | foo                | 5     | -
+x              | int    | variavel  | main               | 13    | -
+y              | int    | variavel  | main               | 14    | -
+
+==================================================================
+  ARVORE SINTATICA ABSTRATA (AST)
+==================================================================
+Funcao: int foo  (linha 4)
+  Param: int a  (linha 4)
+  Param: int b  (linha 4)
+  Bloco  (linha 4)
+    Var: int s  (linha 5)
+    Atribuicao: =  (linha 6)
+      Id: s  (linha 6)
+      Op: +  (linha 6)
+        Id: a  (linha 6)
+        Id: b  (linha 6)
+    Return  (linha 7)
+      Id: s  (linha 7)
+Funcao: void main  (linha 12)
+  Bloco  (linha 12)
+    Var: int x  (linha 13)
+    Var: int y  (linha 14)
+    Atribuicao: =  (linha 15)
+      Id: x  (linha 15)
+      Const: 10  (linha 15)
+    Atribuicao: =  (linha 16)
+      Id: y  (linha 16)
+      Const: 0  (linha 16)
+    If  (linha 18)
+      Op: <  (linha 18)
+        Id: x  (linha 18)
+        Const: 5  (linha 18)
+      Bloco  (linha 18)
+        Atribuicao: =  (linha 19)
+          Id: y  (linha 19)
+          Op: +  (linha 19)
+            Id: y  (linha 19)
+            Const: 1  (linha 19)
+      Bloco  (linha 20)
+        Atribuicao: =  (linha 21)
+          Id: y  (linha 21)
+          Op: +  (linha 21)
+            Id: y  (linha 21)
+            Const: 2  (linha 21)
+    While  (linha 24)
+      Op: >  (linha 24)
+        Id: x  (linha 24)
+        Const: 0  (linha 24)
+      Bloco  (linha 24)
+        Atribuicao: =  (linha 25)
+          Id: y  (linha 25)
+          Op: +  (linha 25)
+            Id: y  (linha 25)
+            Id: x  (linha 25)
+        Atribuicao: =  (linha 26)
+          Id: x  (linha 26)
+          Op: -  (linha 26)
+            Id: x  (linha 26)
+            Const: 1  (linha 26)
+    Chamada: foo()  (linha 30)
+      Id: x  (linha 30)
+      Id: y  (linha 30)
+    Return  (linha 32)
+
+AST em Graphviz gravada em ast.dot (dot -Tpng ast.dot -o ast.png)
+
+==================================================================
+  CODIGO INTERMEDIARIO (TRES ENDERECOS)
+==================================================================
+func foo
+    getparam a
+    getparam b
+    t1 = a + b
+    s = t1
+    return s
+endfunc
+
+func main
+    x = 10
+    y = 0
+    t2 = x < 5
+    if_false t2 goto L1
+    t3 = y + 1
+    y = t3
+    goto L2
+L1:
+    t4 = y + 2
+    y = t4
+L2:
+L3:
+    t5 = x > 0
+    if_false t5 goto L4
+    t6 = y + x
+    y = t6
+    t7 = x - 1
+    x = t7
+    goto L3
+L4:
+    param x
+    param y
+    t8 = call foo, 2
+    return
+endfunc
+

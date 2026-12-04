@@ -1,0 +1,25 @@
+
+==================================================================
+  1. ANALISE LEXICA - TOKENS
+==================================================================
+LINHA | TOKEN   | LEXEMA
+------+---------+----------------
+1     | VOID    | void
+1     | ID      | main
+1     | LPAREN  | (
+1     | VOID    | void
+1     | RPAREN  | )
+1     | LBRACE  | {
+2     | INT     | int
+2     | ID      | x
+2     | SEMI    | ;
+3     | ID      | x
+3     | ASSIGN  | =
+3     | NUM     | 10
+3     | SEMI    | ;
+4     | ID      | x
+4     | ASSIGN  | =
+4     | ID      | x
+ERRO LEXICO: "@" - LINHA: 4
+
+Compilacao interrompida: erro lexico.
