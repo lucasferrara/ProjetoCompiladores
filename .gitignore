@@ -1,13 +1,14 @@
-# Arquivos objeto
-*.o
+# Arquivos gerados pela compilacao (objetos, Flex, Bison)
+build/
 
-# Arquivos gerados pelo Flex e pelo Bison (recriados pelo make)
-lex.yy.c
-cminus.tab.c
-cminus.tab.h
+# Executavel e AST em Graphviz gerados ao rodar o compilador
+cminus
+cminus.exe
+ast.dot
+ast.png
+
+# Saidas dos testes
+tests/resultados/
 
 # Pastas locais (nao versionadas)
-testes/
-resultados/
-resultados_antes/
 relatorio/

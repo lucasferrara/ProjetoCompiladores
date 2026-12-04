@@ -1,0 +1,17 @@
+/* Programa com erros semanticos (lexico e sintaxe corretos) */
+
+int main(void) {    /* ERRO: main deve ser void main(void) */
+    int x;
+    void y;         /* ERRO: variavel nao pode ser void */
+    int arr[10];
+    int x;          /* ERRO: x ja declarado neste escopo */
+
+    x = 5;
+    arr = 20;       /* ERRO: atribuicao a um array inteiro */
+    z = x + 1;      /* ERRO: z nao declarado */
+    x = arr + 1;    /* ERRO: array sem indice em expressao */
+    output(x, x);   /* ERRO: output recebe um argumento */
+
+    x = arr[x];     /* OK */
+    return x;
+}

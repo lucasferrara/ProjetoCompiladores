@@ -1,0 +1,6 @@
+/* Erro lexico: '#' nao pertence a linguagem; a compilacao e interrompida */
+void main(void) {
+    int x;
+    x = 10 # 2;
+    output(x);
+}
