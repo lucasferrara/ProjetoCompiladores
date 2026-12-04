@@ -6,8 +6,8 @@ lex.yy.c
 cminus.tab.c
 cminus.tab.h
 
-# Programas de teste do professor (nao versionados; copie para ca para rodar make testes)
-testes/professor/
-
-# Relatorio do grupo (nao versionado)
+# Pastas locais (nao versionadas)
+testes/
+resultados/
+resultados_antes/
 relatorio/
