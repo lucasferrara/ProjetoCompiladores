@@ -124,7 +124,7 @@ Implementa as 29 regras da gramática do Louden; precedência e associatividade
 decorrem da própria gramática. Na recuperação de erros, o parser descarta
 \textit{tokens} até o próximo \arq{;} (comando) ou \arq{\}} (declaração) e
 trata o \arq{;} ausente após uma declaração, continuando a análise. A AST é
-impressa em texto e gravada em \arq{ast.dot} (Graphviz).
+impressa em formato textual.
 
 \subsection{Analisador semântico}
 Percorre a AST, preenche a Tabela de Símbolos e verifica: identificadores não

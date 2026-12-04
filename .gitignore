@@ -1,11 +1,9 @@
 # Arquivos gerados pela compilacao (objetos, Flex, Bison)
 build/
 
-# Executavel e AST em Graphviz gerados ao rodar o compilador
+# Executavel gerado pelo make
 cminus
 cminus.exe
-ast.dot
-ast.png
 
 # Saidas dos testes
 tests/resultados/

@@ -83,9 +83,6 @@ const char *opSymbol(int op);
 /* AST em formato textual (saida padrao) */
 void printTree(const TreeNode *tree);
 
-/* AST em formato Graphviz; devolve 1 em caso de sucesso */
-int printTreeDOT(const TreeNode *tree, const char *filename);
-
 void freeTree(TreeNode *tree);
 
 #endif /* AST_H */

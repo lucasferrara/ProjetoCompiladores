@@ -103,7 +103,7 @@ const char *opSymbol(int op) {
     return "?";
 }
 
-/* Texto que descreve um no (usado na saida textual e no Graphviz) */
+/* Texto que descreve um no da AST */
 static void nodeLabel(const TreeNode *t, char *buf, size_t size) {
     if (t->nodekind == NODE_DECL) {
         switch (t->kind.decl) {
@@ -161,57 +161,3 @@ void printTree(const TreeNode *tree) {
     printTreeIndent(tree, 0);
 }
 
-/* ===== Saida Graphviz ===== */
-
-static void dotStyle(const TreeNode *t, const char **shape, const char **color) {
-    *shape = "box";
-    if (t->nodekind == NODE_DECL) {
-        *color = (t->kind.decl == DECL_FUNC) ? "gold" : "lightgreen";
-        if (t->kind.decl == DECL_FUNC) *shape = "ellipse";
-    } else if (t->nodekind == NODE_STMT) {
-        *color = (t->kind.stmt == STMT_RETURN) ? "pink" : "orange";
-        if (t->kind.stmt == STMT_IF || t->kind.stmt == STMT_WHILE) *shape = "diamond";
-    } else {
-        *color = (t->kind.exp == EXP_OP || t->kind.exp == EXP_ASSIGN) ? "lavender" : "lightyellow";
-    }
-}
-
-static void printDotNodes(FILE *fp, const TreeNode *tree, int parent_id, int *counter) {
-    char label[LABEL_MAX];
-    const char *shape;
-    const char *color;
-    int i;
-
-    for (; tree != NULL; tree = tree->sibling) {
-        int id = (*counter)++;
-
-        nodeLabel(tree, label, sizeof(label));
-        dotStyle(tree, &shape, &color);
-        fprintf(fp, "  node%d [label=\"%s\", shape=%s, style=filled, fillcolor=%s];\n",
-                id, label, shape, color);
-        if (parent_id >= 0) {
-            fprintf(fp, "  node%d -> node%d;\n", parent_id, id);
-        }
-        for (i = 0; i < MAXCHILDREN; i++) {
-            printDotNodes(fp, tree->child[i], id, counter);
-        }
-    }
-}
-
-int printTreeDOT(const TreeNode *tree, const char *filename) {
-    FILE *fp = fopen(filename, "w");
-    int counter = 1;
-
-    if (fp == NULL) {
-        fprintf(stderr, "ERRO: nao foi possivel criar o arquivo '%s'\n", filename);
-        return 0;
-    }
-    fprintf(fp, "digraph AST {\n");
-    fprintf(fp, "  rankdir=TB;\n");
-    fprintf(fp, "  node [fontname=\"Arial\", fontsize=12];\n");
-    fprintf(fp, "  node0 [label=\"Programa\", shape=box, style=filled, fillcolor=lightblue];\n");
-    printDotNodes(fp, tree, 0, &counter);
-    fprintf(fp, "}\n");
-    fclose(fp);
-    return 1;
-}

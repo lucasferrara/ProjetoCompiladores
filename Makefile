@@ -52,7 +52,7 @@ testes: $(TARGET)
 	sh tests/rodar_testes.sh $(TESTES) $(RESULTADOS)
 
 clean:
-	rm -rf $(BUILD) $(TARGET) $(TARGET).exe ast.dot
+	rm -rf $(BUILD) $(TARGET) $(TARGET).exe
 
 rebuild: clean all
 

@@ -15,7 +15,6 @@
 #include "semantic.h"
 #include "symtab.h"
 
-#define ARQUIVO_DOT "ast.dot"
 #define TAMANHO_BLOCO 4096
 
 static void titulo(const char *texto) {
@@ -89,10 +88,6 @@ static int fase_semantica(void) {
 
     titulo("ARVORE SINTATICA ABSTRATA (AST)");
     printTree(ast_raiz);
-    if (printTreeDOT(ast_raiz, ARQUIVO_DOT)) {
-        printf("\nAST em Graphviz gravada em %s (dot -Tpng %s -o ast.png)\n",
-               ARQUIVO_DOT, ARQUIVO_DOT);
-    }
 
     if (erros_semanticos() > 0) {
         printf("\nCompilacao interrompida: %d erro(s) semantico(s).\n", erros_semanticos());
